@@ -12,14 +12,17 @@ fn main() {
         ..default()
     }))
     .add_plugins(VelloPlugin::default())
+    .add_systems(Startup, setup_camera)
     .add_systems(Startup, load_svg);
     embedded_asset!(app, "assets/fountain.svg");
     app.run();
 }
 
-fn load_svg(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn setup_camera(mut commands: Commands) {
     commands.spawn((Camera2d, VelloView));
+}
 
+fn load_svg(mut commands: Commands, asset_server: ResMut<AssetServer>) {
     let one_third = Val::Percent(100.0 / 3.0);
     commands.spawn((
         Node {

@@ -1,5 +1,3 @@
-use std::ops::DerefMut;
-
 use bevy::prelude::*;
 use bevy_vello::{VelloPlugin, prelude::*};
 
@@ -7,19 +5,25 @@ fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
         .add_plugins(VelloPlugin::default())
+        .add_systems(Startup, setup_camera)
         .add_systems(Startup, setup_vector_graphics)
-        .add_systems(Update, simple_animation)
+        .add_systems(Update, animation)
         .run();
 }
 
-fn setup_vector_graphics(mut commands: Commands) {
+fn setup_camera(mut commands: Commands) {
     commands.spawn((Camera2d, VelloView));
+}
+
+fn setup_vector_graphics(mut commands: Commands) {
+    // Spawn a scene in world space
     commands.spawn(VelloScene::new());
 }
 
-fn simple_animation(mut query_scene: Single<(&mut Transform, &mut VelloScene)>, time: Res<Time>) {
+fn animation(scene: Single<(&mut Transform, &mut VelloScene)>, time: Res<Time>) {
     let sin_time = time.elapsed_secs().sin().mul_add(0.5, 0.5);
-    let (transform, scene) = query_scene.deref_mut();
+    let (mut transform, mut scene) = scene.into_inner();
+
     // Reset scene every frame
     scene.reset();
 
