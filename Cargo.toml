@@ -71,7 +71,7 @@ parley = { version = "0.7.0", optional = true, default-features = false, feature
 wasm-bindgen-test = "0.3.64"
 
 [features]
-default = []
+default = ["bevy/bevy_winit"]
 picking = ["bevy/bevy_picking"]
 svg = ["vello_svg"]
 lottie = ["velato"]
