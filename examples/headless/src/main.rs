@@ -35,7 +35,7 @@ fn main() {
     ))
     .add_plugins(VelloPlugin::default())
     .add_systems(Startup, (setup_camera, load_svg, load_text))
-    .add_systems(Update, screenshot.run_if(|f: Res<FrameCount>| f.0 >= 1));
+    .add_systems(Update, screenshot.run_if(|f: Res<FrameCount>| f.0 == 1));
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }
