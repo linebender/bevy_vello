@@ -9,18 +9,24 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use clap::{Parser, ValueEnum};
+use clap::{ArgGroup, Parser, ValueEnum};
 use image::{GrayImage, Luma};
 
 #[derive(Parser)]
-#[command(about = "Render each screenshot and compare it with its checked-in reference")]
+#[command(about = "Render screenshots and compare them with their checked-in references",
+    group(ArgGroup::new("selection").required(true).args(["case", "all"])))]
 struct Args {
+    /// Screenshot case to check.
+    case: Option<Case>,
+    /// Check every screenshot case.
+    #[arg(long)]
+    all: bool,
     /// Directory for generated images and difference masks.
     #[arg(long, value_name = "DIR")]
     export_dir: PathBuf,
     // Each Bevy app runs in a fresh process with its own renderer.
-    #[arg(long, hide = true)]
-    render_case: Option<Case>,
+    #[arg(long, hide = true, requires = "case")]
+    render_only: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -42,7 +48,10 @@ fn main() -> Result<()> {
         "choose an export directory separate from the checked-in references"
     );
 
-    if let Some(case) = args.render_case {
+    if args.render_only {
+        let case = args
+            .case
+            .expect("clap requires a case for render-only mode");
         let name = case.to_possible_value().unwrap();
         let output = args.export_dir.join(format!("{}.png", name.get_name()));
         thread::spawn(|| {
@@ -54,7 +63,11 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let cases = Case::value_variants();
+    let cases = args
+        .case
+        .as_ref()
+        .map(std::slice::from_ref)
+        .unwrap_or_else(|| Case::value_variants());
     let mut failures = 0;
     for (index, case) in cases.iter().enumerate() {
         let value = case.to_possible_value().unwrap();
@@ -73,7 +86,7 @@ fn main() -> Result<()> {
         "{failures} of {} screenshot checks failed",
         cases.len()
     );
-    println!("All {} screenshots passed.", cases.len());
+    println!("Passed {0}/{0} screenshot checks.", cases.len());
     Ok(())
 }
 
@@ -91,7 +104,7 @@ fn check_case(name: &str, export: &Path, references: &Path) -> Result<()> {
     let status = Command::new(std::env::current_exe()?)
         .arg("--export-dir")
         .arg(export)
-        .args(["--render-case", name])
+        .args([name, "--render-only"])
         .status()?;
     ensure!(status.success(), "renderer exited with {status}");
 

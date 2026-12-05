@@ -100,7 +100,7 @@ jobs:
         run: |
           icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           export VK_DRIVER_FILES="${icds[0]}"
-          cargo run --locked -p screenshots -- --export-dir target/screenshots
+          cargo run --locked -p screenshots -- --all --export-dir target/screenshots
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
