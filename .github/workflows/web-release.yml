@@ -23,13 +23,19 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: read wasm-bindgen version from Cargo.lock
+        id: bindgen
+        run: |
+          package_id=$(cargo pkgid --locked wasm-bindgen)
+          echo "version=${package_id##*@}" >> "$GITHUB_OUTPUT"
+
       - name: install wasm-bindgen
         uses: jetli/wasm-bindgen-action@v0.2.0
         with:
-          version: "latest"
+          version: ${{ steps.bindgen.outputs.version }}
 
       - name: build (wasm)
-        run: cargo build -p drag_n_drop --release --target wasm32-unknown-unknown
+        run: cargo build --locked -p drag_n_drop --release --target wasm32-unknown-unknown
 
       - name: package wasm
         run: |
@@ -40,7 +46,7 @@ jobs:
               <title>bevy_vello Web Example</title>
               <meta content=no-cache http-equiv=Cache-control>
               <meta content=-1 http-equiv=Expires>
-              <script type=module>import initSync from"/bevy_vello/drag_n_drop.js";initSync(`/bevy_vello/drag_n_drop_bg.wasm`);</script>
+              <script type=module>import init from "./drag_n_drop.js"; init();</script>
               <link as=fetch crossorigin href=/bevy_vello/drag_n_drop_bg.wasm rel=preload type=application/wasm>
               <link crossorigin href=/bevy_vello/drag_n_drop.js rel=modulepreload>
               </head>
