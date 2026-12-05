@@ -4,14 +4,14 @@ This folder contains the screenshot tests for `bevy_vello` and their reference i
 
 ## Usage
 
-Run from the repository root. Screenshots and diffs are written to the export directory.
+Run from the repository root to export PNG files.
 
 ```shell
-# Run all screenshot tests
+# Generate all screenshots
 cargo run -p screenshots -- --all --export-dir target/screenshots
 
-# Run a single case
+# Generate one screenshot
 cargo run -p screenshots -- scene --export-dir target/screenshots
 ```
 
-CI uses Mesa’s lavapipe Vulkan driver on Ubuntu for the reference images. Other renderers, including Metal on macOS, can produce small pixel differences that fail the comparison.
+CI generates screenshots with Mesa’s lavapipe driver on Ubuntu and compares the PNG files with `references/` using `diff -qr`. Local renderers can produce different pixels.

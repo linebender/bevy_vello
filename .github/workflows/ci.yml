@@ -96,16 +96,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends mesa-vulkan-drivers libfontconfig1-dev
-      - name: Compare screenshots
+      - name: Generate screenshots
         run: |
           icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           export VK_DRIVER_FILES="${icds[0]}"
-          cargo run --locked -p screenshots -- --all --export-dir target/screenshots
+          cargo run --locked -p screenshots -- --all --export-dir "$RUNNER_TEMP/screenshots"
+      - name: Compare screenshots
+        run: |
+          diff -qr tests/screenshots/references "$RUNNER_TEMP/screenshots" || {
+            echo "::error::Screenshot comparison failed. See the files listed above and download the generated-screenshots artifact to inspect the captures."
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: screenshot-diffs
-          path: target/screenshots/
+          name: generated-screenshots
+          path: ${{ runner.temp }}/screenshots/
 
   # If this fails, consider changing your text or adding something to .typos.toml.
   typos:

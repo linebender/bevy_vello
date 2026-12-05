@@ -14,7 +14,7 @@ use bevy::{
         renderer::{RenderGraph, RenderGraphSystems},
         view::{
             ViewTarget,
-            screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
+            screenshot::{Screenshot, ScreenshotCaptured},
         },
     },
 };
@@ -80,14 +80,24 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     app.add_systems(
         Update,
         (move |mut commands: Commands| {
-            commands
-                .spawn(Screenshot::image(target.clone()))
-                .observe(save_to_disk(output.clone()))
-                .observe(
-                    |_: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
-                        exit.write(AppExit::Success);
-                    },
-                );
+            let path = output.clone();
+            commands.spawn(Screenshot::image(target.clone())).observe(
+                move |capture: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
+                    let image = capture
+                        .image
+                        .clone()
+                        .try_into_dynamic()
+                        .expect("could not decode screenshot");
+                    let result = match image.to_rgb8().save(&path) {
+                        Ok(()) => AppExit::Success,
+                        Err(error) => {
+                            eprintln!("Could not save {}: {error}", path.display());
+                            AppExit::error()
+                        }
+                    };
+                    exit.write(result);
+                },
+            );
         })
         .run_if((move || rendered.load(Ordering::Relaxed)).and_then(run_once)),
     );

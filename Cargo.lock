@@ -5512,7 +5512,6 @@ dependencies = [
  "bevy",
  "bevy_vello",
  "clap",
- "image",
 ]
 
 [[package]]
