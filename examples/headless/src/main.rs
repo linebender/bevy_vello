@@ -1,18 +1,26 @@
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
 use bevy::{
     asset::embedded_asset,
     camera::{RenderTarget, Viewport},
     core_pipeline::Core2d,
-    diagnostic::{Diagnostic, DiagnosticsStore},
     prelude::*,
     render::{
+        RenderApp,
         camera::CameraRenderGraph,
-        view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
+        renderer::{RenderGraph, RenderGraphSystems},
+        view::{
+            ViewTarget,
+            screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
+        },
     },
 };
 use bevy_vello::{
     VelloPlugin,
     prelude::*,
-    render::diagnostics::{GLYPH_COUNT, WORLD_SVG_COUNT},
     vello::{peniko::color::AlphaColor, wgpu::TextureFormat},
 };
 
@@ -20,6 +28,8 @@ use bevy_vello::{
 struct ScreenshotTarget(Handle<Image>);
 
 fn main() {
+    let rendered = Arc::new(AtomicBool::new(false));
+    let render_signal = Arc::clone(&rendered);
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -39,8 +49,20 @@ fn main() {
         bevy::text::TextPlugin,
     ))
     .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, (setup_camera, load_svg, load_text))
-    .add_systems(Update, screenshot.run_if(scene_ready.and_then(run_once)));
+    .add_systems(Startup, (load_svg, load_text))
+    .add_systems(Update, setup_camera.run_if(tiger_loaded.and_then(run_once)))
+    .add_systems(
+        Update,
+        screenshot.run_if((move || rendered.load(Ordering::Relaxed)).and_then(run_once)),
+    );
+    // The camera exists only after the SVG loads. Signal once its frame has been submitted.
+    app.sub_app_mut(RenderApp).add_systems(
+        RenderGraph,
+        (move |_: Single<&ViewTarget, With<VelloView>>| {
+            render_signal.store(true, Ordering::Relaxed)
+        })
+        .in_set(RenderGraphSystems::Finish),
+    );
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }
@@ -89,13 +111,8 @@ fn load_text(mut commands: Commands) {
     ));
 }
 
-fn scene_ready(diagnostics: Res<DiagnosticsStore>) -> bool {
-    [WORLD_SVG_COUNT, GLYPH_COUNT].iter().all(|path| {
-        diagnostics
-            .get(path)
-            .and_then(Diagnostic::value)
-            .is_some_and(|count| count > 0.0)
-    })
+fn tiger_loaded(tiger: Single<&VelloSvg2d>, svgs: Res<Assets<VelloSvg>>) -> bool {
+    svgs.contains(tiger.id())
 }
 
 fn screenshot(mut commands: Commands, target: Res<ScreenshotTarget>) {
