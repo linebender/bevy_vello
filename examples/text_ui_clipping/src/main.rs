@@ -11,25 +11,22 @@
 /// - Space: Toggle auto-move animation
 ///
 use bevy::{
-    asset::{AssetMetaCheck, embedded_asset},
+    asset::embedded_asset,
     color::palettes::css,
     diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin},
     prelude::*,
 };
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 const DEJAVU_SANS: &str = "embedded://text_ui_clipping/assets/DejaVuSans.ttf";
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(AssetPlugin {
-        meta_check: AssetMetaCheck::Never,
-        ..default()
-    }))
-    .add_plugins(VelloPlugin::default())
-    .add_plugins(FrameTimeDiagnosticsPlugin::default())
-    .add_systems(Startup, setup)
-    .add_systems(Update, (handle_input, update_position, update_info_text));
+    let mut app = example_harness::app();
+    app.add_plugins(VelloPlugin::default())
+        .add_plugins(FrameTimeDiagnosticsPlugin::default())
+        .add_systems(Startup, setup)
+        .add_systems(Update, (handle_input, update_position, update_info_text));
     embedded_asset!(app, "assets/DejaVuSans.ttf");
     app.run();
 }
@@ -49,7 +46,7 @@ struct TextPosition {
 #[derive(Component)]
 struct InfoText;
 
-fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn setup(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands.spawn((Camera2d, VelloView));
 
     // Instructions (UI overlay)

@@ -7,8 +7,7 @@ use bevy::{color::palettes::css, prelude::*};
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
-    App::new()
-        .add_plugins(DefaultPlugins)
+    example_harness::app()
         .add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup_camera)
         .add_systems(Startup, enable_debug)

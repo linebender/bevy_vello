@@ -22,10 +22,9 @@ pub struct VelloTarget(Handle<Image>);
 struct MainPassCube;
 
 fn main() {
-    let mut app = App::new();
+    let mut app = example_harness::app();
 
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(FreeCameraPlugin)
+    app.add_plugins(FreeCameraPlugin)
         .add_plugins(VelloPlugin {
             use_cpu: false,
             antialiasing: vello::AaConfig::Msaa8,

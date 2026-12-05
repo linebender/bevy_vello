@@ -10,8 +10,7 @@ use bevy::{
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
-    App::new()
-        .add_plugins(DefaultPlugins)
+    example_harness::app()
         .add_plugins(VelloPlugin {
             canvas_render_layers: RenderLayers::layer(1).with(2),
             ..default()

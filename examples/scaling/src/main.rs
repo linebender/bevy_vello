@@ -1,5 +1,5 @@
 use bevy::{
-    asset::{AssetMetaCheck, embedded_asset},
+    asset::embedded_asset,
     camera::primitives::Aabb,
     color::palettes::css,
     input::{ButtonState, keyboard::KeyboardInput},
@@ -8,43 +8,33 @@ use bevy::{
     window::WindowResolution,
 };
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(
-        DefaultPlugins
-            .set(WindowPlugin {
-                primary_window: Some(Window {
-                    resolution: WindowResolution::new(SCREEN_WIDTH as u32, SCREEN_HEIGHT as u32),
-                    ..default()
-                }),
-                ..default()
-            })
-            .set(AssetPlugin {
-                meta_check: AssetMetaCheck::Never,
-                ..default()
-            }),
-    )
-    .add_plugins(VelloPlugin::default())
-    .add_systems(
-        Startup,
-        (
-            spawn_camera,
-            enable_debug,
-            spawn_bevy_ui,
-            spawn_scenes,
-            spawn_instructions,
-        ),
-    )
-    .add_systems(
-        Update,
-        (
-            rotate,
-            simple_ui_animation,
-            simple_non_ui_animation,
-            scale_control,
-        ),
-    );
+    let mut app = example_harness::app_with_window(Window {
+        resolution: WindowResolution::new(SCREEN_WIDTH as u32, SCREEN_HEIGHT as u32),
+        ..default()
+    });
+    app.add_plugins(VelloPlugin::default())
+        .add_systems(
+            Startup,
+            (
+                spawn_camera,
+                enable_debug,
+                spawn_bevy_ui,
+                spawn_scenes,
+                spawn_instructions,
+            ),
+        )
+        .add_systems(
+            Update,
+            (
+                rotate,
+                simple_ui_animation,
+                simple_non_ui_animation,
+                scale_control,
+            ),
+        );
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     embedded_asset!(app, "assets/Tiger.json");
     app.run();
@@ -90,7 +80,7 @@ fn spawn_instructions(mut commands: Commands) {
     ));
 }
 
-fn spawn_bevy_ui(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn spawn_bevy_ui(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands
         .spawn(Node {
             position_type: PositionType::Relative,
@@ -210,7 +200,7 @@ fn spawn_bevy_ui(mut commands: Commands, asset_server: ResMut<AssetServer>) {
         });
 }
 
-fn spawn_scenes(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn spawn_scenes(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands
         .spawn((
             VelloScene2d::new(),

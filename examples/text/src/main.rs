@@ -1,25 +1,18 @@
-use bevy::{
-    asset::{AssetMetaCheck, embedded_asset},
-    prelude::*,
-    ui::ContentSize,
-};
+use bevy::{asset::embedded_asset, prelude::*, ui::ContentSize};
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 const EMBEDDED_FONT: &str = "embedded://text/assets/RobotoFlex-VariableFont_GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght.ttf";
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(AssetPlugin {
-        meta_check: AssetMetaCheck::Never,
-        ..default()
-    }))
-    .add_plugins(VelloPlugin::default())
-    .add_systems(
-        Startup,
-        (setup_camera, setup_screenspace_text, setup_worldspace_text),
-    )
-    .add_systems(Update, (toggle_animations, animate_axes).chain())
-    .init_resource::<AnimationToggles>();
+    let mut app = example_harness::app();
+    app.add_plugins(VelloPlugin::default())
+        .add_systems(
+            Startup,
+            (setup_camera, setup_screenspace_text, setup_worldspace_text),
+        )
+        .add_systems(Update, (toggle_animations, animate_axes).chain())
+        .init_resource::<AnimationToggles>();
     embedded_asset!(
         app,
         "assets/RobotoFlex-VariableFont_GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght.ttf"
@@ -31,7 +24,7 @@ fn setup_camera(mut commands: Commands) {
     commands.spawn((Camera2d, VelloView));
 }
 
-fn setup_worldspace_text(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn setup_worldspace_text(mut commands: Commands, mut asset_server: ExampleAssets) {
     let brush = vello::peniko::Brush::Solid(vello::peniko::Color::WHITE);
 
     commands.spawn((

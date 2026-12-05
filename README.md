@@ -59,6 +59,21 @@ cargo run -p <example name>
 cargo run -p <example name>
 ```
 
+### Headless screenshots
+
+Run any example on a native GPU backend without opening a window:
+
+```shell
+cargo run_headless -p cube3d
+cargo run_headless -p svg -- tiger.png
+```
+
+The example writes `screenshot.png` in the current directory unless you supply an output path.
+It exits after saving one frame. Interactive examples capture their initial scene.
+
+New examples can use `example_harness::app()` and register their cameras and systems as usual.
+Load startup assets through `example_harness::ExampleAssets` so the capture waits for them.
+
 ### Web platform
 
 Because Vello relies heavily on compute shaders, we rely on the emerging WebGPU standard to run on the web.

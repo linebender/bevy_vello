@@ -1,21 +1,14 @@
-use bevy::{
-    asset::{AssetMetaCheck, embedded_asset},
-    color::palettes::css,
-    prelude::*,
-};
+use bevy::{asset::embedded_asset, color::palettes::css, prelude::*};
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(AssetPlugin {
-        meta_check: AssetMetaCheck::Never,
-        ..default()
-    }))
-    .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, setup_camera)
-    .add_systems(Startup, enable_debug)
-    .add_systems(Startup, load_lottie)
-    .add_systems(Update, print_metadata);
+    let mut app = example_harness::app();
+    app.add_plugins(VelloPlugin::default())
+        .add_systems(Startup, setup_camera)
+        .add_systems(Startup, enable_debug)
+        .add_systems(Startup, load_lottie)
+        .add_systems(Update, print_metadata);
     embedded_asset!(app, "assets/calendar.json");
     app.run();
 }
@@ -28,7 +21,7 @@ fn enable_debug(mut config: ResMut<GizmoConfigStore>) {
     config.config_mut::<AabbGizmoConfigGroup>().1.draw_all = true;
 }
 
-fn load_lottie(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn load_lottie(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands
         .spawn((
             VelloLottie2d(asset_server.load("embedded://picking/assets/calendar.json")),

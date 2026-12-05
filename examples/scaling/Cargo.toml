@@ -8,10 +8,11 @@ publish = false
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
+example_harness = { path = "../harness" }
 bevy_vello = { path = "../../", features = [
   "svg",
   "lottie",
   "text",
   "default_font",
 ] }
-bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "bevy_gizmos", "bevy_ui_debug"] }
+bevy = { workspace = true, features = ["bevy_gizmos", "bevy_ui_debug"] }

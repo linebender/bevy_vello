@@ -1,30 +1,27 @@
 use std::{ffi::OsStr, task::Poll};
 
 use bevy::{
-    asset::{AssetMetaCheck, embedded_asset},
+    asset::embedded_asset,
     camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css::RED,
     prelude::*,
 };
 use bevy_async_task::TaskRunner;
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 const NORMAL_BUTTON: Color = Color::srgb(0.15, 0.15, 0.15);
 const HOVERED_BUTTON: Color = Color::srgb(0.25, 0.25, 0.25);
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(AssetPlugin {
-        meta_check: AssetMetaCheck::Never,
-        ..default()
-    }))
-    .add_plugins(PanCameraPlugin)
-    .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, setup_camera)
-    .add_systems(Startup, setup_initial_image)
-    .add_systems(Startup, setup_button)
-    .add_systems(Update, (drag_and_drop, button_system))
-    .add_observer(cleanup_scene);
+    let mut app = example_harness::app();
+    app.add_plugins(PanCameraPlugin)
+        .add_plugins(VelloPlugin::default())
+        .add_systems(Startup, setup_camera)
+        .add_systems(Startup, setup_initial_image)
+        .add_systems(Startup, setup_button)
+        .add_systems(Update, (drag_and_drop, button_system))
+        .add_observer(cleanup_scene);
 
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
@@ -34,7 +31,7 @@ fn setup_camera(mut commands: Commands) {
     commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
-fn setup_initial_image(mut commands: Commands, asset_server: Res<AssetServer>) {
+fn setup_initial_image(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands.spawn((
         VelloSvg2d(asset_server.load("embedded://drag_n_drop/assets/Ghostscript_Tiger.svg")),
         Transform::from_scale(Vec3::splat(0.5)),

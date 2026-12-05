@@ -2476,6 +2476,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -2537,6 +2538,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -2617,6 +2619,7 @@ dependencies = [
  "bevy",
  "bevy_async_task",
  "bevy_vello",
+ "example_harness",
  "rfd",
  "tracing",
 ]
@@ -2788,6 +2791,13 @@ checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
 dependencies = [
  "event-listener",
  "pin-project-lite",
+]
+
+[[package]]
+name = "example_harness"
+version = "0.0.0"
+dependencies = [
+ "bevy",
 ]
 
 [[package]]
@@ -3490,6 +3500,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -3988,6 +3999,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -3997,6 +4009,7 @@ dependencies = [
  "bevy",
  "bevy_egui",
  "bevy_vello",
+ "example_harness",
  "tracing",
 ]
 
@@ -4006,6 +4019,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -4014,6 +4028,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -4810,6 +4825,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5178,6 +5194,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5358,6 +5375,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5366,6 +5384,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5374,6 +5393,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5382,6 +5402,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5684,6 +5705,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5698,6 +5720,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5706,6 +5729,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5801,6 +5825,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -5809,6 +5834,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]
@@ -6354,6 +6380,7 @@ version = "0.14.0"
 dependencies = [
  "bevy",
  "bevy_vello",
+ "example_harness",
 ]
 
 [[package]]

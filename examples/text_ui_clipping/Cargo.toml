@@ -7,5 +7,6 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+example_harness = { path = "../harness" }
 bevy_vello = { path = "../../", features = ["text", "default_font"] }
-bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "bevy_ui_debug"] }
+bevy = { workspace = true, features = ["bevy_ui_debug"] }

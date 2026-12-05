@@ -1,0 +1,13 @@
+[package]
+name = "example_harness"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["window"]
+window = ["bevy/bevy_winit", "bevy/wayland", "bevy/x11"]
+headless = []
+
+[dependencies]
+bevy = { workspace = true, features = ["png"] }

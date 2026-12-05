@@ -1,25 +1,22 @@
 mod ui;
 use bevy::{
-    asset::{AssetMetaCheck, embedded_asset, io::embedded::EmbeddedAssetRegistry},
+    asset::{embedded_asset, io::embedded::EmbeddedAssetRegistry},
     color::palettes::css,
     prelude::*,
 };
 use bevy_egui::{EguiPlugin, EguiPrimaryContextPass};
 use bevy_vello::{VelloPlugin, prelude::*};
+use example_harness::ExampleAssets;
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(AssetPlugin {
-        meta_check: AssetMetaCheck::Never,
-        ..default()
-    }))
-    .add_plugins(EguiPlugin::default())
-    .add_plugins(VelloPlugin::default())
-    .init_resource::<EmbeddedAssetRegistry>()
-    .add_systems(Startup, setup_camera)
-    .add_systems(Startup, enable_debug)
-    .add_systems(Startup, setup_vector_graphics)
-    .add_systems(EguiPrimaryContextPass, ui::controls_ui);
+    let mut app = example_harness::app();
+    app.add_plugins(EguiPlugin::default())
+        .add_plugins(VelloPlugin::default())
+        .init_resource::<EmbeddedAssetRegistry>()
+        .add_systems(Startup, setup_camera)
+        .add_systems(Startup, enable_debug)
+        .add_systems(Startup, setup_vector_graphics)
+        .add_systems(EguiPrimaryContextPass, ui::controls_ui);
 
     embedded_asset!(app, "assets/calendar.json");
     app.run();
@@ -34,7 +31,7 @@ fn enable_debug(mut options: ResMut<GlobalUiDebugOptions>, mut config: ResMut<Gi
     config.config_mut::<AabbGizmoConfigGroup>().1.draw_all = true;
 }
 
-fn setup_vector_graphics(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn setup_vector_graphics(mut commands: Commands, mut asset_server: ExampleAssets) {
     commands
         .spawn((
             Node {

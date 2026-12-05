@@ -2,9 +2,8 @@ use bevy::{diagnostic::DiagnosticsStore, prelude::*};
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(VelloPlugin::default())
+    let mut app = example_harness::app();
+    app.add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup)
         .add_systems(Update, simple_animation)
         .add_systems(Update, update_scene_count_ui);
