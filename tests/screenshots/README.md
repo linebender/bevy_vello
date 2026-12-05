@@ -13,3 +13,5 @@ cargo run -p screenshots -- --all --export-dir target/screenshots
 # Run a single case
 cargo run -p screenshots -- scene --export-dir target/screenshots
 ```
+
+CI uses Mesa’s lavapipe Vulkan driver on Ubuntu for the reference images. Other renderers, including Metal on macOS, can produce small pixel differences that fail the comparison.
