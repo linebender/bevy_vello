@@ -15,7 +15,10 @@ CASES = ("text-default", "text-custom", "text-styled", "svg-tiger", "lottie-tige
 
 def check(case):
     actual = OUTPUT / f"{case}.png"
-    actual.unlink(missing_ok=True)
+    expected_copy = OUTPUT / f"{case}.expected.png"
+    diff = OUTPUT / f"{case}.diff.png"
+    for path in (actual, expected_copy, diff):
+        path.unlink(missing_ok=True)
     subprocess.run(
         ["cargo", "run", "--quiet", "--locked", "-p", "screenshots", "--", case, actual],
         cwd=ROOT, timeout=90, check=True,
@@ -32,9 +35,9 @@ def check(case):
     )
     changed = mask.histogram()[255]
     if changed:
-        mask.save(OUTPUT / f"{case}.diff.png")
-        shutil.copyfile(reference, OUTPUT / f"{case}.expected.png")
-        raise ValueError(f"{changed} pixels differ (see {case}.diff.png)")
+        mask.save(diff)
+        shutil.copyfile(reference, expected_copy)
+        raise ValueError(f"changed pixels: {changed} (see {diff.name})")
 
 
 def main():
