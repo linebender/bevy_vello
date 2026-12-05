@@ -83,7 +83,7 @@ There is also a web demo [available here](https://linebender.github.io/bevy_vell
 
 Discussion of Vello development happens in the [Linebender Zulip](https://xi.zulipchat.com/), specifically the [#vello channel](https://xi.zulipchat.com/#narrow/stream/197075-vello). All public content can be read without logging in.
 
-Contributions are welcome by pull request. The [Rust code of conduct](https://www.rust-lang.org/policies/code-of-conduct) applies.
+Contributions are welcome by pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor guidelines and LLM disclosure policy. The [Rust code of conduct](https://www.rust-lang.org/policies/code-of-conduct) applies.
 
 ## License
 
