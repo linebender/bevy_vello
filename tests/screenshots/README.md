@@ -14,4 +14,8 @@ cargo run -p screenshots -- --all --export-dir target/screenshots
 cargo run -p screenshots -- scene --export-dir target/screenshots
 ```
 
-CI generates screenshots with Mesa’s lavapipe driver on Ubuntu and compares the PNG files with `references/` using `diff -qr`. Local renderers can produce different pixels.
+## Troubleshooting
+
+**Local screenshots differ from the references.** CI renders with Mesa’s lavapipe software Vulkan driver on Ubuntu 24.04. Other renderers, including Metal on macOS, can produce slightly different pixels. To reproduce the CI render, use the Ubuntu setup in the [screenshot job](../../.github/workflows/ci.yml).
+
+**CI reports a difference.** The comparison uses `diff -qr` and requires byte-for-byte identical PNG files. The job log lists changed, missing, and extra files. Download the `generated-screenshots` artifact from the failed run to inspect the captures alongside `references/`.
