@@ -92,15 +92,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Install software Vulkan driver and image tools
+      - name: Install software Vulkan driver
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends mesa-vulkan-drivers libfontconfig1-dev python3-pil
+          sudo apt-get install --no-install-recommends mesa-vulkan-drivers libfontconfig1-dev
       - name: Compare screenshots
         run: |
           icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           export VK_DRIVER_FILES="${icds[0]}"
-          /usr/bin/python3 tests/screenshots/check.py
+          cargo run --locked -p screenshots -- --export-dir target/screenshots
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -6,3 +6,6 @@ publish = false
 [dependencies]
 bevy = { workspace = true, features = ["png"] }
 bevy_vello = { path = "../..", features = ["default_font", "svg", "lottie"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
