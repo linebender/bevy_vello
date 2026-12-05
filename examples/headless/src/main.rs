@@ -1,12 +1,21 @@
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
 use bevy::{
     asset::embedded_asset,
     camera::{RenderTarget, Viewport},
     core_pipeline::Core2d,
-    diagnostic::FrameCount,
     prelude::*,
     render::{
+        RenderApp,
         camera::CameraRenderGraph,
-        view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
+        renderer::{RenderGraph, RenderGraphSystems},
+        view::{
+            ViewTarget,
+            screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
+        },
     },
 };
 use bevy_vello::{
@@ -19,11 +28,17 @@ use bevy_vello::{
 struct ScreenshotTarget(Handle<Image>);
 
 fn main() {
+    let rendered = Arc::new(AtomicBool::new(false));
+    let render_signal = Arc::clone(&rendered);
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
         bevy::asset::AssetPlugin::default(),
-        bevy::render::RenderPlugin::default(),
+        bevy::render::RenderPlugin {
+            // Compile the canvas pipeline before the frame is captured.
+            synchronous_pipeline_compilation: true,
+            ..default()
+        },
         bevy::image::ImagePlugin::default(),
         bevy::camera::CameraPlugin,
         bevy::core_pipeline::CorePipelinePlugin,
@@ -34,8 +49,20 @@ fn main() {
         bevy::text::TextPlugin,
     ))
     .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, (setup_camera, load_svg, load_text))
-    .add_systems(Update, screenshot.run_if(|f: Res<FrameCount>| f.0 >= 1));
+    .add_systems(Startup, (load_svg, load_text))
+    .add_systems(Update, setup_camera.run_if(tiger_loaded.and_then(run_once)))
+    .add_systems(
+        Update,
+        screenshot.run_if((move || rendered.load(Ordering::Relaxed)).and_then(run_once)),
+    );
+    // The camera exists only after the SVG loads. Signal once its frame has been submitted.
+    app.sub_app_mut(RenderApp).add_systems(
+        RenderGraph,
+        (move |_: Single<&ViewTarget, With<VelloView>>| {
+            render_signal.store(true, Ordering::Relaxed)
+        })
+        .in_set(RenderGraphSystems::Finish),
+    );
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }
@@ -82,6 +109,10 @@ fn load_text(mut commands: Commands) {
         },
         VelloTextAnchor::Center,
     ));
+}
+
+fn tiger_loaded(tiger: Single<&VelloSvg2d>, svgs: Res<Assets<VelloSvg>>) -> bool {
+    svgs.contains(tiger.id())
 }
 
 fn screenshot(mut commands: Commands, target: Res<ScreenshotTarget>) {
