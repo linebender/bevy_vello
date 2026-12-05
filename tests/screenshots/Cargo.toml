@@ -1,0 +1,8 @@
+[package]
+name = "screenshots"
+edition.workspace = true
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = ["png"] }
+bevy_vello = { path = "../..", features = ["default_font", "svg", "lottie"] }

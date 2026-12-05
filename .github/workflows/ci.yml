@@ -83,6 +83,30 @@ jobs:
       - name: Build | Test (wasm)
         run: wasm-pack test --node
 
+  screenshots:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install software Vulkan driver and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends mesa-vulkan-drivers libfontconfig1-dev python3-pil
+      - name: Compare screenshots
+        run: |
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          export VK_DRIVER_FILES="${icds[0]}"
+          /usr/bin/python3 tests/screenshots/check.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshot-diffs
+          path: target/screenshots/
+
   # If this fails, consider changing your text or adding something to .typos.toml.
   typos:
     runs-on: ubuntu-latest
