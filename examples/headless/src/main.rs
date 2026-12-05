@@ -2,7 +2,7 @@ use bevy::{
     asset::embedded_asset,
     camera::{RenderTarget, Viewport},
     core_pipeline::Core2d,
-    diagnostic::FrameCount,
+    diagnostic::{Diagnostic, DiagnosticsStore},
     prelude::*,
     render::{
         camera::CameraRenderGraph,
@@ -12,6 +12,7 @@ use bevy::{
 use bevy_vello::{
     VelloPlugin,
     prelude::*,
+    render::diagnostics::{GLYPH_COUNT, WORLD_SVG_COUNT},
     vello::{peniko::color::AlphaColor, wgpu::TextureFormat},
 };
 
@@ -23,7 +24,11 @@ fn main() {
     app.add_plugins((
         MinimalPlugins,
         bevy::asset::AssetPlugin::default(),
-        bevy::render::RenderPlugin::default(),
+        bevy::render::RenderPlugin {
+            // Compile the canvas pipeline before the frame is captured.
+            synchronous_pipeline_compilation: true,
+            ..default()
+        },
         bevy::image::ImagePlugin::default(),
         bevy::camera::CameraPlugin,
         bevy::core_pipeline::CorePipelinePlugin,
@@ -35,7 +40,7 @@ fn main() {
     ))
     .add_plugins(VelloPlugin::default())
     .add_systems(Startup, (setup_camera, load_svg, load_text))
-    .add_systems(Update, screenshot.run_if(|f: Res<FrameCount>| f.0 == 1));
+    .add_systems(Update, screenshot.run_if(scene_ready.and_then(run_once)));
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }
@@ -82,6 +87,15 @@ fn load_text(mut commands: Commands) {
         },
         VelloTextAnchor::Center,
     ));
+}
+
+fn scene_ready(diagnostics: Res<DiagnosticsStore>) -> bool {
+    [WORLD_SVG_COUNT, GLYPH_COUNT].iter().all(|path| {
+        diagnostics
+            .get(path)
+            .and_then(Diagnostic::value)
+            .is_some_and(|count| count > 0.0)
+    })
 }
 
 fn screenshot(mut commands: Commands, target: Res<ScreenshotTarget>) {
