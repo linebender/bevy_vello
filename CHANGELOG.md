@@ -13,7 +13,7 @@ You can find its changes [documented below](#0140---2026-08-21).
 
 ## [Unreleased]
 
-This release supports Bevy version 0.19 and has an [MSRV][] of 1.87.
+This release supports Bevy 0.20 and Vello 0.12 and has an [MSRV][] of 1.97.1.
 
 ## [0.14.0] - 2026-08-21
 
