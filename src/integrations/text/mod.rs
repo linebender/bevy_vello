@@ -12,14 +12,10 @@ pub use font::VelloFont;
 mod plugin;
 pub(crate) use plugin::VelloTextIntegrationPlugin;
 
-use bevy::{
-    camera::{primitives::Aabb, visibility::VisibilityClass},
-    prelude::*,
-    ui::ContentSize,
-};
+use bevy::{camera::visibility::VisibilityClass, prelude::*, ui::ContentSize};
 
 #[derive(Component, Default, Clone)]
-#[require(Aabb, VelloTextAnchor, Transform, Visibility, VisibilityClass)]
+#[require(VelloTextAnchor, Transform, Visibility, VisibilityClass)]
 #[cfg_attr(feature = "picking", require(Pickable))]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<VelloText2d>)]
 pub struct VelloText2d {

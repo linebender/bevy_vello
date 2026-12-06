@@ -1,6 +1,6 @@
 use crate::prelude::*;
 use bevy::{
-    camera::primitives::Aabb,
+    camera::{primitives::Aabb, visibility::NoAutoAabb},
     prelude::*,
     ui::{ContentSize, NodeMeasure},
 };
@@ -29,7 +29,7 @@ fn helper_calculate_aabb(svg: &VelloSvg, anchor: &VelloSvgAnchor) -> Aabb {
 
 pub fn update_svg_2d_aabb_on_asset_load(
     mut asset_events: MessageReader<AssetEvent<VelloSvg>>,
-    mut world_svgs: Query<(&mut Aabb, &VelloSvg2d, &VelloSvgAnchor)>,
+    mut world_svgs: Query<(&mut Aabb, &VelloSvg2d, &VelloSvgAnchor), Without<NoAutoAabb>>,
     svgs: Res<Assets<VelloSvg>>,
 ) {
     for event in asset_events.read() {
@@ -50,7 +50,13 @@ pub fn update_svg_2d_aabb_on_asset_load(
 }
 
 pub fn update_svg_2d_aabb_on_change(
-    mut world_svgs: Query<(&mut Aabb, &mut VelloSvg2d, &VelloSvgAnchor), Changed<VelloSvg2d>>,
+    mut world_svgs: Query<
+        (&mut Aabb, &VelloSvg2d, &VelloSvgAnchor),
+        (
+            Without<NoAutoAabb>,
+            Or<(Added<Aabb>, Changed<VelloSvg2d>, Changed<VelloSvgAnchor>)>,
+        ),
+    >,
     svgs: Res<Assets<VelloSvg>>,
 ) {
     for (mut aabb, svg, anchor) in world_svgs.iter_mut() {
@@ -79,5 +85,53 @@ pub fn update_ui_svg_content_size_on_change(
         let size = Vec2::new(svg.width, svg.height) / node.inverse_scale_factor();
         let measure = NodeMeasure::Fixed(bevy::ui::FixedMeasure { size });
         content_size.set(measure);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::integrations::svg::{SvgIntegrationPlugin, load_svg_from_str};
+
+    #[test]
+    fn respects_no_auto_aabb_on_spawn_and_asset_load() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), SvgIntegrationPlugin));
+        let svg = load_svg_from_str(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>"#,
+        )
+        .unwrap();
+        let handle = app.world_mut().resource_mut::<Assets<VelloSvg>>().add(svg);
+        let automatic = app.world_mut().spawn(VelloSvg2d(handle.clone())).id();
+        let disabled = app
+            .world_mut()
+            .spawn((VelloSvg2d(handle.clone()), NoAutoAabb))
+            .id();
+        let custom = Aabb::from_min_max(Vec3::ZERO, Vec3::splat(4.0));
+        let manual = app
+            .world_mut()
+            .spawn((VelloSvg2d(handle.clone()), NoAutoAabb, custom))
+            .id();
+        app.update();
+        app.world_mut()
+            .write_message(AssetEvent::<VelloSvg>::LoadedWithDependencies { id: handle.id() });
+        app.update();
+
+        assert!(app.world().get::<Aabb>(disabled).is_none());
+        assert_eq!(
+            app.world().get::<Aabb>(manual).unwrap().half_extents,
+            custom.half_extents
+        );
+        let expected = Vec3::new(10.0, 5.0, 0.0);
+        assert_eq!(
+            Vec3::from(app.world().get::<Aabb>(automatic).unwrap().half_extents),
+            expected
+        );
+        app.world_mut().entity_mut(disabled).remove::<NoAutoAabb>();
+        app.update();
+        assert_eq!(
+            Vec3::from(app.world().get::<Aabb>(disabled).unwrap().half_extents),
+            expected
+        );
     }
 }

@@ -24,11 +24,7 @@ pub use player::{
     PlayerState, PlayerTransition, Playhead,
 };
 
-use bevy::{
-    camera::{primitives::Aabb, visibility::VisibilityClass},
-    ecs::component::Mutable,
-    prelude::*,
-};
+use bevy::{camera::visibility::VisibilityClass, ecs::component::Mutable, prelude::*};
 
 pub trait LottieAssetVariant: Component<Mutability = Mutable> + Clone {
     fn asset_id(&self) -> AssetId<VelloLottie>;
@@ -37,7 +33,6 @@ pub trait LottieAssetVariant: Component<Mutability = Mutable> + Clone {
 /// A renderable Lottie in the world.
 #[derive(Component, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect)]
 #[require(
-    Aabb,
     VelloLottieAnchor,
     Playhead,
     PlaybackOptions,

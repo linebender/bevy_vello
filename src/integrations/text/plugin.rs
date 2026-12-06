@@ -1,9 +1,10 @@
+use crate::integrations::insert_missing_aabbs;
 use bevy::{
     prelude::*,
     render::{Render, RenderApp, RenderSystems, render_asset::RenderAssetPlugin},
 };
 
-use super::{VelloFont, font_loader::VelloFontLoader, render};
+use super::{VelloFont, VelloText2d, font_loader::VelloFontLoader, render};
 use crate::{integrations::text::systems, render::extract::VelloExtractStep};
 
 pub struct VelloTextIntegrationPlugin;
@@ -11,7 +12,7 @@ pub struct VelloTextIntegrationPlugin;
 impl Plugin for VelloTextIntegrationPlugin {
     fn build(&self, app: &mut App) {
         #[cfg(feature = "picking")]
-        app.add_plugins(crate::picking::WorldPickingPlugin::<super::VelloText2d>::default());
+        app.add_plugins(crate::picking::WorldPickingPlugin::<VelloText2d>::default());
 
         app.init_asset::<VelloFont>()
             .init_asset_loader::<VelloFontLoader>()
@@ -20,9 +21,11 @@ impl Plugin for VelloTextIntegrationPlugin {
                 PostUpdate,
                 (
                     (
+                        insert_missing_aabbs::<VelloText2d>,
                         systems::update_text_2d_aabb_on_asset_load,
                         systems::update_text_2d_aabb_on_change,
                     )
+                        .chain()
                         .in_set(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
                     systems::update_ui_text_content_size_on_change
                         .in_set(bevy::ui::UiSystems::Content),

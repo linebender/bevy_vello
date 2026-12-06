@@ -12,14 +12,11 @@ pub use parse::{load_svg_from_bytes, load_svg_from_str};
 mod plugin;
 pub(crate) use plugin::SvgIntegrationPlugin;
 
-use bevy::{
-    camera::{primitives::Aabb, visibility::VisibilityClass},
-    prelude::*,
-};
+use bevy::{camera::visibility::VisibilityClass, prelude::*};
 
 /// A renderable SVG in the world.
 #[derive(Component, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect)]
-#[require(Aabb, VelloSvgAnchor, Transform, Visibility, VisibilityClass)]
+#[require(VelloSvgAnchor, Transform, Visibility, VisibilityClass)]
 #[cfg_attr(feature = "picking", require(Pickable))]
 #[reflect(Component)]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<VelloSvg2d>)]
