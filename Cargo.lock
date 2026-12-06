@@ -1921,6 +1921,7 @@ dependencies = [
  "tracing",
  "velato",
  "vello",
+ "vello_encoding",
  "vello_svg",
  "wasm-bindgen-test",
 ]
