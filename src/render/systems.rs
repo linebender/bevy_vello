@@ -243,7 +243,7 @@ pub fn render_frame(
     renderer: Res<VelloRenderer>,
     #[cfg(feature = "lottie")] mut velato_renderer: ResMut<super::VelatoRenderer>,
     render_settings: Res<VelloRenderSettings>,
-    views: Query<Entity, (With<VelloView>, With<bevy::render::camera::ExtractedCamera>)>,
+    views: Query<(Entity, &bevy::render::camera::ExtractedCamera), With<VelloView>>,
     queues: Res<VelloViewQueues>,
     mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
@@ -253,7 +253,13 @@ pub fn render_frame(
         return;
     };
 
-    let Ok(view) = views.single() else { return };
+    // The shared canvas uses the last camera until per-view compositing is installed.
+    let Some((view, _)) = views
+        .iter()
+        .max_by_key(|(entity, camera)| (camera.order, *entity))
+    else {
+        return;
+    };
     let empty = super::VelloRenderQueue::default();
     let render_queue = queues.get(&view).unwrap_or(&empty);
     let mut scene_buffer = Scene::new();

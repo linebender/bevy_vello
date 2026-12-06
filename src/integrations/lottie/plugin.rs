@@ -17,6 +17,11 @@ pub struct LottieIntegrationPlugin;
 
 impl Plugin for LottieIntegrationPlugin {
     fn build(&self, app: &mut App) {
+        app.add_systems(
+            PostUpdate,
+            crate::render::extract::include_unculled::<VelloLottie2d>
+                .after(bevy::camera::visibility::VisibilitySystems::CheckVisibility),
+        );
         #[cfg(feature = "picking")]
         app.add_plugins(crate::picking::WorldPickingPlugin::<VelloLottie2d>::default());
 
