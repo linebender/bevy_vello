@@ -1,11 +1,9 @@
-//! The left panel is a static Bevy raster image. The right panel shows the
-//! earlier camera's live output.
+//! Draw a live view of a rotating Vello shape using a camera target as an image brush.
 use bevy::{
-    asset::RenderAssetUsages,
     camera::{RenderTarget, visibility::RenderLayers},
     camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     prelude::*,
-    render::render_resource::{Extent3d, TextureDimension, TextureFormat},
+    render::render_resource::TextureFormat,
 };
 use bevy_vello::{VelloPlugin, prelude::*};
 
@@ -60,46 +58,9 @@ fn setup(
     commands.spawn((spinner, Spinner, RenderLayers::layer(1)));
 
     commands.spawn((VelloView, PanCamera::default()));
-    let raster = images.add(Image::new(
-        Extent3d {
-            width: 2,
-            height: 2,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        vec![
-            0, 155, 180, 255, 220, 235, 235, 255, 24, 38, 48, 255, 245, 150, 60, 255,
-        ],
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::default(),
-    ));
     let mut scene = VelloScene2d::new();
-    let brush = registry.register(&raster, &images).unwrap();
-    scene.draw_image(
-        &brush,
-        kurbo::Affine::scale_non_uniform(96., 64.).then_translate((-208., -64.).into()),
-    );
-    scene.draw_image(&live, kurbo::Affine::translate((16., -64.)));
-    commands.spawn((scene, SourceImage { _handle: raster }));
-
-    for (x, label) in [(-112., "Static Bevy image"), (112., "Live Vello feed")] {
-        commands.spawn((
-            Text2d::new(label),
-            TextFont::from_font_size(20.),
-            Transform::from_xyz(x, 86., 0.),
-        ));
-    }
-    commands.spawn((
-        Text2d::new("A camera renders the spinning Vello shape into the right panel each frame."),
-        TextFont::from_font_size(15.),
-        Transform::from_xyz(0., -90., 0.),
-    ));
-}
-
-// Scenes retain the brush. Keep the underlying Bevy asset alive too.
-#[derive(Component)]
-struct SourceImage {
-    _handle: Handle<Image>,
+    scene.draw_image(&live, kurbo::Affine::translate((-96., -64.)));
+    commands.spawn(scene);
 }
 
 fn rotate(time: Res<Time>, mut spinner: Single<&mut Transform, With<Spinner>>) {

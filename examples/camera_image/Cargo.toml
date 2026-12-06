@@ -8,4 +8,4 @@ publish = false
 
 [dependencies]
 bevy_vello = { path = "../../" }
-bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "pan_camera", "default_font"] }
+bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "pan_camera"] }
