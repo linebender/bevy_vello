@@ -59,11 +59,8 @@ impl Theme {
             let Some(target_color) = self.colors.get(&layer.name) else {
                 continue 'layers;
             };
-            let shapes = match &mut layer.content {
-                velato::model::Content::Shape(shapes) => shapes,
-                velato::model::Content::None | velato::model::Content::Instance { .. } => {
-                    continue 'layers;
-                }
+            let velato::model::Content::Shape(shapes) = &mut layer.content else {
+                continue 'layers;
             };
             // Convert Bevy color to peniko::Color
             let target_color = target_color.to_srgba();
