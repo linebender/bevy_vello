@@ -83,6 +83,58 @@ jobs:
       - name: Build | Test (wasm)
         run: wasm-pack test --node
 
+  screenshots:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install software Vulkan driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends mesa-vulkan-drivers libfontconfig1-dev imagemagick
+      - name: Generate screenshots
+        run: |
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          export VK_DRIVER_FILES="${icds[0]}"
+          cargo run --locked -p screenshots -- --all --export-dir "$RUNNER_TEMP/screenshots"
+      - name: Compare screenshots
+        run: |
+          refs=tests/screenshots/references
+          captures="$RUNNER_TEMP/screenshots"
+          failed=0
+          for ref in "$refs"/*.png; do
+            name=${ref##*/}
+            actual="$captures/$name"
+            if [[ ! -f "$actual" ]]; then
+              echo "::error::Missing screenshot: $name"
+            elif [[ $(identify -format '%wx%h' "$ref") != $(identify -format '%wx%h' "$actual") ]]; then
+              echo "::error::$name has different dimensions"
+            else
+              # Software Vulkan can round edge pixels differently across runners.
+              delta=$(convert "$ref" "$actual" -compose difference -composite -format '%[fx:round(maxima*255)]' info:)
+              if (( delta <= 1 )); then continue; fi
+              echo "::error::$name differs by up to $delta RGB levels (allowed: 1)"
+            fi
+            failed=1
+          done
+          for actual in "$captures"/*.png; do
+            name=${actual##*/}
+            if [[ ! -f "$refs/$name" ]]; then
+              echo "::error::Unexpected screenshot: $name"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: generated-screenshots
+          path: ${{ runner.temp }}/screenshots/
+
   # If this fails, consider changing your text or adding something to .typos.toml.
   typos:
     runs-on: ubuntu-latest
