@@ -64,7 +64,7 @@ pub(super) fn prepare_canvases(
             continue;
         }
         let format = target.main_texture_format();
-        let space = space.and_then(|s| s.0);
+        let space = ResolvedCompositingSpace::space(space);
         let pipeline = *pipelines.entry((format, space)).or_insert_with(|| {
             let mut descriptor = blit.specialize(BlitPipelineKey {
                 target_format: format,

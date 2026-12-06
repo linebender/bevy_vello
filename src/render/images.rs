@@ -326,7 +326,7 @@ fn update_camera_image(
     let Some(output) = view_target.out_texture() else {
         return;
     };
-    let space = space.and_then(|s| s.0).unwrap_or(CompositingSpace::Linear);
+    let space = ResolvedCompositingSpace::space(space).unwrap_or(CompositingSpace::Linear);
     let pipeline = *conversions.entry(space).or_insert_with(|| {
         let mut descriptor = blit.specialize(conversion_key());
         let fragment = descriptor.fragment.as_mut().unwrap();

@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn clip_converts_to_kurbo_without_scaling() {
         let bevy_clip = Rect::new(10.0, 20.0, 100.0, 200.0);
-        let kurbo_clip = to_kurbo_clip(Some(bevy_clip)).unwrap();
+        let kurbo_clip = to_kurbo_clip(bevy_clip).unwrap();
         assert_eq!(kurbo_clip.x0, 10.0);
         assert_eq!(kurbo_clip.y0, 20.0);
         assert_eq!(kurbo_clip.x1, 100.0);
@@ -301,8 +301,17 @@ mod tests {
     }
 
     #[test]
-    fn clip_none_returns_none() {
-        assert!(to_kurbo_clip(None).is_none());
+    fn clip_transform_maps_node_local_points_back_to_the_view() {
+        use bevy::{math::Affine2, ui::CalculatedClipRect};
+        let local_to_view =
+            Affine2::from_angle_translation(std::f32::consts::FRAC_PI_2, Vec2::new(40., 20.));
+        let region = CalculatedClipRect {
+            rect: Rect::new(0., 0., 10., 20.),
+            world_to_clip_local: local_to_view.inverse(),
+        };
+        let (affine, rect) = systems::to_vello_clip(&region).unwrap();
+        let corner = affine * vello::kurbo::Point::new(rect.x1, rect.y1);
+        assert!((corner.x - 20.).abs() < 1e-5 && (corner.y - 30.).abs() < 1e-5);
     }
 
     /// Per-axis overflow clipping (e.g. Overflow::clip_y()) produces
@@ -312,7 +321,7 @@ mod tests {
     #[test]
     fn clip_with_infinite_x_produces_finite_rect() {
         let clip = Rect::new(f32::NEG_INFINITY, 35.0, f32::INFINITY, 772.0);
-        let kurbo = to_kurbo_clip(Some(clip));
+        let kurbo = to_kurbo_clip(clip);
         let kurbo = kurbo.expect("infinite-x clip should still produce a rect");
         assert!(kurbo.x0.is_finite(), "x0 must be finite, got {}", kurbo.x0);
         assert!(kurbo.x1.is_finite(), "x1 must be finite, got {}", kurbo.x1);
@@ -325,17 +334,14 @@ mod tests {
     #[test]
     fn clip_with_nan_returns_none() {
         let clip = Rect::new(f32::NAN, 35.0, f32::NAN, 772.0);
-        assert!(
-            to_kurbo_clip(Some(clip)).is_none(),
-            "NaN clip should return None"
-        );
+        assert!(to_kurbo_clip(clip).is_none(), "NaN clip should return None");
     }
 
     /// Mixed scenario: only min.x is infinite (per-axis clip edge case).
     #[test]
     fn clip_with_one_infinite_coord_produces_finite_rect() {
         let clip = Rect::new(f32::NEG_INFINITY, 0.0, 1280.0, 800.0);
-        let kurbo = to_kurbo_clip(Some(clip)).expect("should produce a rect");
+        let kurbo = to_kurbo_clip(clip).expect("should produce a rect");
         assert!(kurbo.x0.is_finite(), "x0 must be finite");
         assert_eq!(kurbo.x1, 1280.0);
         assert_eq!(kurbo.y0, 0.0);
