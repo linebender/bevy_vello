@@ -1,4 +1,4 @@
-use crate::integrations::insert_missing_aabbs;
+use crate::bounds::insert_missing_aabbs;
 use bevy::{
     prelude::*,
     render::{Render, RenderApp, RenderSystems},

@@ -1,5 +1,5 @@
 use super::{UiVelloScene, VelloScene2d, render};
-use crate::integrations::insert_missing_aabbs;
+use crate::bounds::insert_missing_aabbs;
 use crate::render::extract::VelloExtractStep;
 use bevy::{
     prelude::*,
