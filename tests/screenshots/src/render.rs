@@ -11,6 +11,7 @@ use bevy::{
     prelude::*,
     render::{
         RenderApp,
+        render_resource::PipelineCache,
         sync_world::MainEntity,
         view::screenshot::{Screenshot, ScreenshotCaptured},
     },
@@ -68,12 +69,16 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
         ),
     );
 
-    // The render world signals after the display camera records its first composite pass.
+    // The render world signals once the display camera has rendered and its pipelines are ready.
     let rendered = Arc::new(AtomicBool::new(false));
     let signal = rendered.clone();
     app.sub_app_mut(RenderApp).add_observer(
-        move |event: On<VelloViewRendered>, views: Query<&MainEntity>| {
-            if views.get(event.0).is_ok_and(|view| view.id() == camera) {
+        move |event: On<VelloViewRendered>,
+              views: Query<&MainEntity>,
+              pipelines: Res<PipelineCache>| {
+            if views.get(event.0).is_ok_and(|view| view.id() == camera)
+                && pipelines.waiting_pipelines().next().is_none()
+            {
                 signal.store(true, Ordering::Relaxed);
             }
         },
