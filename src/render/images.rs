@@ -90,8 +90,8 @@ fn supported(desc: &TextureDescriptor<'_>) -> bool {
         && desc.usage.contains(TextureUsages::TEXTURE_BINDING)
 }
 
-pub(super) struct ImagePlugin;
-impl Plugin for ImagePlugin {
+pub(super) struct VelloImagesPlugin;
+impl Plugin for VelloImagesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<VelloImages>()
             .add_plugins(ExtractResourcePlugin::<VelloImages>::default())
