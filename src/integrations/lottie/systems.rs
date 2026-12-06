@@ -10,7 +10,7 @@ use crate::{
     prelude::VelloLottieAnchor,
 };
 use bevy::{
-    camera::primitives::Aabb,
+    camera::{primitives::Aabb, visibility::NoAutoAabb},
     platform::time::Instant,
     prelude::*,
     ui::{ContentSize, NodeMeasure},
@@ -349,7 +349,7 @@ fn helper_calculate_aabb(lottie: &VelloLottie, anchor: &VelloLottieAnchor) -> Aa
 
 pub fn update_lottie_2d_aabb_on_asset_load(
     mut asset_events: MessageReader<AssetEvent<VelloLottie>>,
-    mut world_lotties: Query<(&mut Aabb, &mut VelloLottie2d, &VelloLottieAnchor)>,
+    mut world_lotties: Query<(&mut Aabb, &VelloLottie2d, &VelloLottieAnchor), Without<NoAutoAabb>>,
     lotties: Res<Assets<VelloLottie>>,
 ) {
     for event in asset_events.read() {
@@ -374,8 +374,15 @@ pub fn update_lottie_2d_aabb_on_asset_load(
 
 pub fn update_lottie_2d_aabb_on_change(
     mut world_lotties: Query<
-        (&mut Aabb, &mut VelloLottie2d, &VelloLottieAnchor),
-        Changed<VelloLottie2d>,
+        (&mut Aabb, &VelloLottie2d, &VelloLottieAnchor),
+        (
+            Without<NoAutoAabb>,
+            Or<(
+                Added<Aabb>,
+                Changed<VelloLottie2d>,
+                Changed<VelloLottieAnchor>,
+            )>,
+        ),
     >,
     lotties: Res<Assets<VelloLottie>>,
 ) {

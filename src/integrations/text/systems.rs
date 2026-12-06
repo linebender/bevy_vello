@@ -1,7 +1,7 @@
 use crate::prelude::*;
 use bevy::{
     asset::AssetEvent,
-    camera::primitives::Aabb,
+    camera::{primitives::Aabb, visibility::NoAutoAabb},
     prelude::*,
     ui::{ContentSize, NodeMeasure},
 };
@@ -35,7 +35,7 @@ fn helper_calculate_aabb(
 
 pub fn update_text_2d_aabb_on_asset_load(
     mut asset_events: MessageReader<AssetEvent<VelloFont>>,
-    mut world_texts: Query<(&mut Aabb, &VelloText2d, &VelloTextAnchor)>,
+    mut world_texts: Query<(&mut Aabb, &VelloText2d, &VelloTextAnchor), Without<NoAutoAabb>>,
     fonts: Res<Assets<VelloFont>>,
 ) {
     for event in asset_events.read() {
@@ -61,7 +61,15 @@ pub fn update_text_2d_aabb_on_asset_load(
 pub fn update_text_2d_aabb_on_change(
     mut world_texts: Query<
         (&mut Aabb, &VelloText2d, &VelloTextAnchor),
-        Or<(Changed<VelloText2d>, Changed<Transform>)>,
+        (
+            Without<NoAutoAabb>,
+            Or<(
+                Added<Aabb>,
+                Changed<VelloText2d>,
+                Changed<VelloTextAnchor>,
+                Changed<Transform>,
+            )>,
+        ),
     >,
     fonts: Res<Assets<VelloFont>>,
 ) {

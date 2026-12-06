@@ -26,6 +26,7 @@
 //!     .run();
 //! ```
 
+mod bounds;
 mod plugin;
 pub use plugin::VelloPlugin;
 
