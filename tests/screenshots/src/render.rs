@@ -7,7 +7,7 @@ use std::{
 };
 
 use bevy::{
-    camera::RenderTarget,
+    camera::{RenderTarget, visibility::RenderLayers},
     prelude::*,
     render::{
         RenderApp,
@@ -27,7 +27,7 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
                 ..default()
             })
             .set(WindowPlugin {
-                // Vello sizes its initial canvas from this window before the camera is ready.
+                // Keep the headless fixtures at a reproducible resolution.
                 primary_window: Some(Window {
                     resolution: (256, 256).into(),
                     ..default()
@@ -41,7 +41,10 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     )
     .add_plugins((
         bevy::app::ScheduleRunnerPlugin::default(),
-        VelloPlugin::default(),
+        VelloPlugin {
+            canvas_render_layers: RenderLayers::layer(0).with(1),
+            ..default()
+        },
     ));
 
     let world = app.world_mut();
@@ -52,12 +55,17 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     let camera_target = target.clone();
     app.add_systems(
         Update,
-        (move |mut commands: Commands| {
-            commands.spawn((
-                Camera2d,
-                VelloView,
-                RenderTarget::Image(camera_target.clone().into()),
-            ));
+        (move |mut commands: Commands, source: Option<Res<super::camera_image::StaticImage>>| {
+            let camera = commands
+                .spawn((
+                    Camera2d,
+                    VelloView,
+                    RenderTarget::Image(camera_target.clone().into()),
+                ))
+                .id();
+            if let Some(source) = source {
+                super::camera_image::spawn_hud(&mut commands, camera, &source);
+            }
         })
         .run_if(
             (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
@@ -68,10 +76,15 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     // The render world signals after the camera has submitted its first frame.
     let rendered = Arc::new(AtomicBool::new(false));
     let signal = rendered.clone();
-    app.sub_app_mut(RenderApp)
-        .add_observer(move |_: On<bevy_vello::render::VelloViewRendered>| {
+    let capture_target = target.id();
+    app.sub_app_mut(RenderApp).add_observer(move |event: On<bevy_vello::render::VelloViewRendered>, cameras: Query<&bevy::render::camera::ExtractedCamera>| {
+        if let Ok(camera) = cameras.get(event.0) && matches!(&camera.target,Some(bevy::camera::NormalizedRenderTarget::Image(image)) if image.handle.id()==capture_target) {
             signal.store(true, Ordering::Relaxed);
-        });
+        }
+    });
+    if case == Case::CameraImage {
+        app.add_systems(Update, super::camera_image::flip_panels);
+    }
     app.add_systems(
         Update,
         (move |mut commands: Commands| {
@@ -102,6 +115,10 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
 fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAssetId> {
     let server = world.resource::<AssetServer>().clone();
     match case {
+        Case::CameraImage => {
+            super::camera_image::setup(world);
+            None
+        }
         Case::TextDefault | Case::TextCustom | Case::TextStyled => {
             let mut style = VelloTextStyle {
                 font_size: 32.0,

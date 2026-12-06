@@ -8,6 +8,7 @@ members = [
   "examples/text",
   "examples/text_ui_clipping",
   "examples/scene",
+  "examples/camera_image",
   "examples/scene_screenspace",
   "examples/scene_ui",
   "examples/lottie",

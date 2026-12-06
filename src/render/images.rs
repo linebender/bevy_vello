@@ -1,15 +1,21 @@
 //! Use Bevy image assets as brushes in Vello scenes.
 use bevy::{
     asset::RenderAssetUsages,
-    core_pipeline::blit::{BlitPipeline, BlitPipelineKey},
+    camera::{CameraOutputMode, NormalizedRenderTarget},
+    core_pipeline::{
+        blit::{BlitPipeline, BlitPipelineKey},
+        schedule::{Core2d, Core3d},
+        upscaling::upscaling,
+    },
     platform::collections::HashMap,
     prelude::*,
     render::{
         Render, RenderApp, RenderSystems,
+        camera::ExtractedCamera,
         extract_resource::{ExtractResource, ExtractResourcePlugin},
         render_asset::{ExtractedAssets, RenderAssets},
         render_resource::*,
-        renderer::{RenderDevice, RenderQueue},
+        renderer::{CurrentView, PendingCommandBuffers, RenderContext, RenderDevice, RenderQueue},
         texture::GpuImage,
     },
 };
@@ -37,6 +43,8 @@ impl VelloImages {
     /// Return a brush for `Scene::draw_image`. Keep the source handle alive while drawing.
     /// Colors may be linear or sRGB and alpha must be straight. The brush follows pixel
     /// updates. Register again and rebuild the scene if the image dimensions change.
+    /// For animated inputs, use the image as a Bevy camera target and give that
+    /// camera a lower order than every Vello camera drawing the brush.
     pub fn register(
         &mut self,
         handle: &Handle<Image>,
@@ -97,10 +105,19 @@ impl Plugin for VelloImagesPlugin {
             .add_plugins(ExtractResourcePlugin::<VelloImages>::default())
             .add_systems(PostUpdate, forget_removed);
         if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
-            render_app.init_resource::<ImageCache>().add_systems(
-                Render,
-                prepare_images.in_set(RenderSystems::PrepareBindGroups),
-            );
+            render_app
+                .init_resource::<ImageCache>()
+                .init_resource::<PendingImageWrite>()
+                .add_systems(Core2d, update_camera_image.after(upscaling))
+                .add_systems(Core3d, update_camera_image.after(upscaling))
+                .add_systems(
+                    Core2d,
+                    submit_image_writes.before(super::systems::render_frame),
+                )
+                .add_systems(
+                    Render,
+                    prepare_images.in_set(RenderSystems::PrepareBindGroups),
+                );
         }
     }
 }
@@ -121,6 +138,7 @@ struct ImageCache(HashMap<AssetId<Image>, CachedImage>);
 struct CachedImage {
     brush: ImageData,
     source: TextureId,
+    pipeline: CachedRenderPipelineId,
     binding: BindGroup,
     output: TextureView,
 }
@@ -186,8 +204,8 @@ fn prepare_images(
         }
         keep
     });
-    let id = specialized.specialize(&pipelines, &blit, conversion_key());
-    let Some(pipeline) = pipelines.get_render_pipeline(id) else {
+    let pipeline_id = specialized.specialize(&pipelines, &blit, conversion_key());
+    let Some(pipeline) = pipelines.get_render_pipeline(pipeline_id) else {
         return;
     };
     let mut encoder = None;
@@ -237,6 +255,7 @@ fn prepare_images(
             CachedImage {
                 brush: brush.clone(),
                 source: image.texture.id(),
+                pipeline: pipeline_id,
                 binding,
                 output,
             }
@@ -249,6 +268,59 @@ fn prepare_images(
     }
     if let Some(encoder) = encoder {
         queue.submit([encoder.finish()]);
+    }
+}
+
+// Bevy batches camera command buffers, while Vello submits its own GPU work
+// immediately. Submit the producer's recorded work before a later Vello view
+// samples its image. No CPU readback or GPU wait is necessary.
+#[derive(Default, Resource)]
+struct PendingImageWrite(bool);
+
+fn update_camera_image(
+    current: Res<CurrentView>,
+    cameras: Query<&ExtractedCamera>,
+    cache: Res<ImageCache>,
+    pipelines: Res<PipelineCache>,
+    renderer: Res<VelloRenderer>,
+    mut pending: ResMut<PendingImageWrite>,
+    mut ctx: RenderContext,
+) {
+    let Ok(camera) = cameras.get(current.0) else {
+        return;
+    };
+    let Some(NormalizedRenderTarget::Image(target)) = &camera.target else {
+        return;
+    };
+    if matches!(camera.output_mode, CameraOutputMode::Skip) {
+        return;
+    }
+    let Some(image) = cache.0.get(&target.handle.id()) else {
+        return;
+    };
+    let Some(pipeline) = pipelines.get_render_pipeline(image.pipeline) else {
+        return;
+    };
+    image.convert(ctx.command_encoder(), pipeline);
+    renderer
+        .lock()
+        .unwrap()
+        .mark_override_image_dirty(&image.brush);
+    pending.0 = true;
+}
+
+fn submit_image_writes(
+    current: Res<CurrentView>,
+    views: Query<(), With<super::VelloView>>,
+    mut pending: ResMut<PendingImageWrite>,
+    mut buffers: ResMut<PendingCommandBuffers>,
+    queue: Res<RenderQueue>,
+) {
+    if pending.0 && views.contains(current.0) {
+        if !buffers.is_empty() {
+            queue.submit(buffers.take());
+        }
+        pending.0 = false;
     }
 }
 

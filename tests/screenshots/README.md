@@ -14,6 +14,8 @@ cargo run -p screenshots -- --all --export-dir target/screenshots
 cargo run -p screenshots -- scene --export-dir target/screenshots
 ```
 
+The `camera-image` case draws a static BGRA image in the HUD and samples a solid-color offscreen camera in the world. Both panels flip every frame and the display camera zooms. The captured image stays fixed when camera order, UI routing, and image updates are correct.
+
 ## Troubleshooting
 
 **Local screenshots differ from the references.** CI renders with Mesa’s lavapipe software Vulkan driver on Ubuntu 24.04. Other renderers, including Metal on macOS, can produce slightly different pixels. To reproduce the CI render, use the Ubuntu setup in the [screenshot job](../../.github/workflows/ci.yml).
