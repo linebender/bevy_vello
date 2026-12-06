@@ -36,7 +36,7 @@ repository = "https://github.com/linebender/bevy_vello"
 bevy = { version = "0.19.0", default-features = false, features = [
   "default_app",
   "2d_bevy_render",
-  "ui_bevy_render",
+  "ui_api",
 ] }
 
 [package]
