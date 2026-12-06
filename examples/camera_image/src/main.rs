@@ -1,5 +1,5 @@
 //! The left panel is a static Bevy raster image. The right panel shows the
-//! earlier camera's live output. Use +/− to zoom the world behind the fixed HUD.
+//! earlier camera's live output.
 use bevy::{
     asset::RenderAssetUsages,
     camera::{RenderTarget, visibility::RenderLayers},
@@ -59,7 +59,7 @@ fn setup(
     );
     commands.spawn((spinner, Spinner, RenderLayers::layer(1)));
 
-    let camera = commands.spawn((VelloView, PanCamera::default())).id();
+    commands.spawn((VelloView, PanCamera::default()));
     let raster = images.add(Image::new(
         Extent3d {
             width: 2,
@@ -82,25 +82,17 @@ fn setup(
     scene.draw_image(&live, kurbo::Affine::translate((16., -64.)));
     commands.spawn((scene, SourceImage { _handle: raster }));
 
-    let mut hud = UiVelloScene::new();
-    hud.fill(
-        peniko::Fill::NonZero,
-        kurbo::Affine::IDENTITY,
-        peniko::Color::WHITE,
-        None,
-        &kurbo::Rect::new(0., 0., 40., 4.),
-    );
+    for (x, label) in [(-112., "Static image"), (112., "Live camera feed")] {
+        commands.spawn((
+            Text2d::new(label),
+            TextFont::from_font_size(20.),
+            Transform::from_xyz(x, 86., 0.),
+        ));
+    }
     commands.spawn((
-        hud,
-        UiTargetCamera(camera),
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(20),
-            top: px(20),
-            width: px(40),
-            height: px(4),
-            ..default()
-        },
+        Text2d::new("A second camera draws the spinning bar into the image on the right."),
+        TextFont::from_font_size(15.),
+        Transform::from_xyz(0., -90., 0.),
     ));
 }
 
