@@ -21,6 +21,7 @@ use bevy::{
 use vello::{AaConfig, AaSupport, kurbo::Affine};
 
 mod composite;
+pub mod images;
 mod plugin;
 mod systems;
 

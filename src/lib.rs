@@ -51,7 +51,7 @@ pub mod prelude {
 
     pub use crate::{
         integrations::scene::{UiVelloScene, VelloScene2d},
-        render::{VelloRenderSettings, VelloView},
+        render::{VelloRenderSettings, VelloView, images::VelloImages},
     };
 
     #[cfg(feature = "lottie")]
