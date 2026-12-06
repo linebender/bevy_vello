@@ -82,7 +82,7 @@ fn setup(
     scene.draw_image(&live, kurbo::Affine::translate((16., -64.)));
     commands.spawn((scene, SourceImage { _handle: raster }));
 
-    for (x, label) in [(-112., "Static image"), (112., "Live camera feed")] {
+    for (x, label) in [(-112., "Static Bevy image"), (112., "Live Vello feed")] {
         commands.spawn((
             Text2d::new(label),
             TextFont::from_font_size(20.),
@@ -90,7 +90,7 @@ fn setup(
         ));
     }
     commands.spawn((
-        Text2d::new("A second camera draws the spinning bar into the image on the right."),
+        Text2d::new("A camera renders the spinning Vello shape into the right panel each frame."),
         TextFont::from_font_size(15.),
         Transform::from_xyz(0., -90., 0.),
     ));
