@@ -31,7 +31,7 @@ pub struct ExtractedUiVelloSvg {
     pub alpha: f32,
     pub ui_node: ComputedNode,
     pub ui_stack_index: u32,
-    pub clip: Option<Rect>,
+    pub clip: CalculatedClip,
 }
 
 pub fn extract_world_svg_assets(
@@ -63,7 +63,7 @@ pub fn extract_world_svg_assets(
                     asset_anchor: *asset_anchor,
                     alpha: asset.alpha,
                 })
-                .insert((TemporaryRenderEntity, DrawView(view.id())));
+                .insert((TemporaryRenderEntity::default(), DrawView(view.id())));
             n_svgs += 1;
         }
     }
@@ -122,9 +122,9 @@ pub fn extract_ui_svg_assets(
                 ui_node: *ui_node,
                 ui_stack_index: ui_stack_index.0,
                 alpha: asset.alpha,
-                clip: calc_clip.map(|c| c.clip),
+                clip: calc_clip.cloned().unwrap_or_default(),
             })
-            .insert((TemporaryRenderEntity, view));
+            .insert((TemporaryRenderEntity::default(), view));
         n_svgs += 1;
     }
 

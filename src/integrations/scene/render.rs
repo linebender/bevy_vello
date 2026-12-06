@@ -26,7 +26,7 @@ pub struct ExtractedUiVelloScene {
     pub ui_node: ComputedNode,
     pub ui_stack_index: u32,
     pub ui_render_target: ComputedUiRenderTargetInfo,
-    pub clip: Option<Rect>,
+    pub clip: CalculatedClip,
 }
 
 pub fn extract_world_scenes(
@@ -51,7 +51,7 @@ pub fn extract_world_scenes(
                     transform: *transform,
                     scene: scene.clone(),
                 })
-                .insert((TemporaryRenderEntity, DrawView(view.id())));
+                .insert((TemporaryRenderEntity::default(), DrawView(view.id())));
             n_scenes += 1;
         }
     }
@@ -106,9 +106,9 @@ pub fn extract_ui_scenes(
                 ui_node: *ui_node,
                 ui_stack_index: ui_stack_index.0,
                 ui_render_target: *ui_render_target,
-                clip: calc_clip.map(|c| c.clip),
+                clip: calc_clip.cloned().unwrap_or_default(),
             })
-            .insert((TemporaryRenderEntity, view));
+            .insert((TemporaryRenderEntity::default(), view));
         n_scenes += 1;
     }
 

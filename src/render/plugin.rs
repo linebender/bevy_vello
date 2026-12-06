@@ -31,15 +31,15 @@ impl Plugin for VelloRenderPlugin {
         load_internal_asset!(
             app,
             RT_SHADER_HANDLE,
-            "../../shaders/vello_rendertarget.wgsl",
-            Shader::from_wgsl
+            "../../shaders/vello_rendertarget.wesl",
+            Shader::from_wesl
         );
 
         load_internal_asset!(
             app,
             composite::OKLAB_SHADER,
-            "../../shaders/vello_oklab.wgsl",
-            Shader::from_wgsl
+            "../../shaders/vello_oklab.wesl",
+            Shader::from_wesl
         );
 
         // Diagnostics

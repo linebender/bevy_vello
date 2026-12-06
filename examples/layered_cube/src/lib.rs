@@ -1,7 +1,7 @@
 use bevy::{
     camera::{RenderTarget, visibility::RenderLayers},
-    core_pipeline::tonemapping::Tonemapping,
     prelude::*,
+    render::view::Tonemapping,
 };
 use bevy_vello::prelude::*;
 
@@ -61,7 +61,7 @@ pub fn spawn(world: &mut World, target: RenderTarget) -> Entity {
     world.spawn((
         Camera3d::default(),
         target,
-        Tonemapping::None,
+        Tonemapping::Linear,
         Camera {
             clear_color: ClearColorConfig::None,
             ..default()

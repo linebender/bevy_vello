@@ -9,7 +9,7 @@ publish = false
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
 bevy_vello = { path = "../../", features = ["svg", "lottie"] }
-bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "default_font", "pan_camera", "ui_bevy_render"] }
-bevy_async_task = "0.13.0"
+bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "default_font", "pan_camera", "ui_bevy_render", "bevy_ui_widgets", "ui_picking"] }
+bevy_async_task = { git = "https://github.com/nuzzles/bevy_async_task", branch = "release/0.14.0", version = "0.14.0" }
 rfd = "0.17.2"
 tracing = "0.1.43"
