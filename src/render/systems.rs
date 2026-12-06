@@ -282,7 +282,10 @@ pub fn render_frame(
     mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
     let VelloRenderTarget(render_target_image) = *render_target;
-    let gpu_image = gpu_images.get(render_target_image).unwrap();
+    let Some(gpu_image) = gpu_images.get(render_target_image) else {
+        // The target can be extracted before its GPU image has been prepared.
+        return;
+    };
 
     let mut scene_buffer = Scene::new();
 
