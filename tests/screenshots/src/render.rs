@@ -7,7 +7,7 @@ use std::{
 };
 
 use bevy::{
-    camera::{RenderTarget, visibility::RenderLayers},
+    camera::RenderTarget,
     prelude::*,
     render::{
         RenderApp,
@@ -44,30 +44,16 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     .add_plugins((
         bevy::app::ScheduleRunnerPlugin::default(),
         VelloPlugin {
-            canvas_render_layers: RenderLayers::layer(0).with(1),
+            canvas_render_layers: layered_cube::layers().with(0),
             ..default()
         },
     ));
 
     let world = app.world_mut();
-    let camera = world.spawn_empty().id();
-    let asset = spawn_case(world, case);
-    let server = world.resource::<AssetServer>().clone();
-    let image = Image::new_target_texture(256, 256, TextureFormat::Rgba8UnormSrgb, None);
+    let size = if case == Case::LayeredCube { 512 } else { 256 };
+    let image = Image::new_target_texture(size, size, TextureFormat::Rgba8UnormSrgb, None);
     let target = world.resource_mut::<Assets<Image>>().add(image);
-    let camera_target = target.clone();
-    app.add_systems(
-        Update,
-        (move |mut commands: Commands| {
-            commands
-                .entity(camera)
-                .insert((VelloView, RenderTarget::Image(camera_target.clone().into())));
-        })
-        .run_if(
-            (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
-                .and_then(run_once),
-        ),
-    );
+    let camera = spawn_case(&mut app, case, target.clone());
 
     // The render world signals once the display camera has rendered and its pipelines are ready.
     let rendered = Arc::new(AtomicBool::new(false));
@@ -113,9 +99,10 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     app.run()
 }
 
-fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAssetId> {
+fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
+    let world = app.world_mut();
     let server = world.resource::<AssetServer>().clone();
-    match case {
+    let asset = match case {
         Case::CameraImage => {
             super::camera_image::setup(world);
             None
@@ -161,6 +148,7 @@ fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAsset
             ));
             Some(id)
         }
+        Case::LayeredCube => return layered_cube::spawn(world, RenderTarget::Image(target.into())),
         Case::Scene => {
             let mut scene = VelloScene2d::new();
             scene.fill(
@@ -180,5 +168,20 @@ fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAsset
             world.spawn(scene);
             None
         }
-    }
+    };
+
+    let camera = world.spawn_empty().id();
+    app.add_systems(
+        Update,
+        (move |mut commands: Commands| {
+            commands
+                .entity(camera)
+                .insert((VelloView, RenderTarget::Image(target.clone().into())));
+        })
+        .run_if(
+            (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
+                .and_then(run_once),
+        ),
+    );
+    camera
 }

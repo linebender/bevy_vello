@@ -20,6 +20,7 @@ members = [
   "examples/svg_ui",
   "examples/render_layers",
   "examples/cube3d",
+  "examples/layered_cube",
   "examples/headless",
   "examples/diagnostics",
   "examples/view_culling",

@@ -8,3 +8,4 @@ bevy = { workspace = true, features = ["png"] }
 bevy_vello = { path = "../..", features = ["default_font", "svg", "lottie"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+layered_cube = { path = "../../examples/layered_cube", default-features = false }
