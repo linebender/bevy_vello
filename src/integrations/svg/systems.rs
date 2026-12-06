@@ -128,10 +128,20 @@ mod tests {
             expected
         );
         app.world_mut().entity_mut(disabled).remove::<NoAutoAabb>();
+        app.world_mut().entity_mut(manual).remove::<NoAutoAabb>();
         app.update();
         assert_eq!(
             Vec3::from(app.world().get::<Aabb>(disabled).unwrap().half_extents),
             expected
         );
+        assert_eq!(app.world().get::<Aabb>(manual), Some(&custom));
+
+        app.world_mut()
+            .entity_mut(manual)
+            .insert(VelloSvgAnchor::TopLeft);
+        app.update();
+        let updated = app.world().get::<Aabb>(manual).unwrap();
+        assert_eq!(Vec3::from(updated.half_extents), expected);
+        assert_eq!(Vec3::from(updated.center), Vec3::new(10.0, -5.0, 0.0));
     }
 }
