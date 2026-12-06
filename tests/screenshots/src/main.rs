@@ -1,3 +1,4 @@
+mod camera_image;
 mod render;
 
 use std::{
@@ -36,6 +37,7 @@ enum Case {
     SvgTiger,
     LottieTiger,
     Scene,
+    CameraImage,
 }
 
 fn main() -> Result<()> {
