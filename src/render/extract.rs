@@ -1,5 +1,6 @@
 use bevy::camera::visibility::{NoCpuCulling, RenderLayers, VisibleEntities};
 use bevy::prelude::*;
+use bevy::render::sync_world::RenderEntity;
 
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone)]
 pub enum VelloExtractStep {
@@ -12,6 +13,18 @@ pub enum VelloExtractStep {
 /// Render-world view for which this item was extracted.
 #[derive(Component)]
 pub(crate) struct DrawView(pub Entity);
+
+pub(crate) fn ui_draw_view(
+    target: &ComputedUiTargetCamera,
+    layers: Option<&RenderLayers>,
+    views: &Query<(&RenderEntity, Option<&RenderLayers>), With<super::VelloView>>,
+) -> Option<DrawView> {
+    let (view, camera_layers) = views.get(target.get()?).ok()?;
+    layers
+        .unwrap_or_default()
+        .intersects(camera_layers.unwrap_or_default())
+        .then_some(DrawView(view.id()))
+}
 
 /// Bevy omits entities marked NoCpuCulling from its per-camera CPU lists.
 pub(crate) fn include_unculled<T: Component>(

@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::{
     camera::visibility::RenderLayers,
     prelude::*,
@@ -134,15 +134,9 @@ pub fn extract_ui_lottie_assets(
             continue;
         };
 
-        let Some((view, camera_layers)) = target_camera.get().and_then(|id| views.get(id).ok())
-        else {
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
             continue;
         };
-        let asset_render_layers = render_layers.unwrap_or_default();
-
-        if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-            continue;
-        }
         commands
             .spawn(ExtractedUiVelloLottie {
                 asset: asset.clone(),
@@ -154,7 +148,7 @@ pub fn extract_ui_lottie_assets(
                 ui_stack_index: ui_stack_index.0,
                 clip: calc_clip.map(|c| c.clip),
             })
-            .insert((TemporaryRenderEntity, DrawView(view.id())));
+            .insert((TemporaryRenderEntity, view));
         n_lotties += 1;
     }
 

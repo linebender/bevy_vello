@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::{
     camera::visibility::RenderLayers,
     prelude::*,
@@ -112,15 +112,9 @@ pub fn extract_ui_svg_assets(
             continue;
         };
 
-        let Some((view, camera_layers)) = target_camera.get().and_then(|id| views.get(id).ok())
-        else {
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
             continue;
         };
-        let asset_render_layers = render_layers.unwrap_or_default();
-
-        if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-            continue;
-        }
         commands
             .spawn(ExtractedUiVelloSvg {
                 asset: asset.to_owned(),
@@ -130,7 +124,7 @@ pub fn extract_ui_svg_assets(
                 alpha: asset.alpha,
                 clip: calc_clip.map(|c| c.clip),
             })
-            .insert((TemporaryRenderEntity, DrawView(view.id())));
+            .insert((TemporaryRenderEntity, view));
         n_svgs += 1;
     }
 

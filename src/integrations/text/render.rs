@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::{
     camera::visibility::RenderLayers,
     prelude::*,
@@ -113,15 +113,9 @@ pub fn extract_ui_text(
             continue;
         };
 
-        let Some((view, camera_layers)) = target_camera.get().and_then(|id| views.get(id).ok())
-        else {
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
             continue;
         };
-        let asset_render_layers = render_layers.unwrap_or_default();
-
-        if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-            continue;
-        }
         commands
             .spawn(ExtractedUiVelloText {
                 text: text.clone(),
@@ -132,7 +126,7 @@ pub fn extract_ui_text(
                 ui_render_target: *ui_render_target,
                 clip: calc_clip.map(|c| c.clip),
             })
-            .insert((TemporaryRenderEntity, DrawView(view.id())));
+            .insert((TemporaryRenderEntity, view));
         n_texts += 1;
     }
 
