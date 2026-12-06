@@ -1,11 +1,11 @@
-#import bevy_render::view::{View, frag_coord_to_uv}
-#import bevy_sprite::mesh2d_vertex_output::VertexOutput
+import bevy_render::view::{View, frag_coord_to_uv};
+import bevy_sprite_render::mesh2d::vertex_output::VertexOutput;
 
 @group(0) @binding(0)
 var<uniform> view: View;
-@group(2) @binding(0)
+@group(constants::MATERIAL_BIND_GROUP) @binding(0)
 var texture: texture_2d<f32>;
-@group(2) @binding(1)
+@group(constants::MATERIAL_BIND_GROUP) @binding(1)
 var texture_sampler: sampler;
 
 struct Vertex {

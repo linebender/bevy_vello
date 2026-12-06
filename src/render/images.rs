@@ -109,8 +109,8 @@ impl Plugin for VelloImagesPlugin {
         load_internal_asset!(
             app,
             CAMERA_SHADER,
-            "../../shaders/vello_camera_image.wgsl",
-            Shader::from_wgsl
+            "../../shaders/vello_camera_image.wesl",
+            Shader::from_wesl
         );
         app.init_resource::<VelloImages>()
             .add_plugins(ExtractResourcePlugin::<VelloImages>::default())
