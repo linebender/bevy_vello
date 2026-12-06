@@ -1,9 +1,14 @@
-use bevy::{prelude::*, window::PrimaryWindow};
+use bevy::{
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
+    prelude::*,
+    window::PrimaryWindow,
+};
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
+        .add_plugins(PanCameraPlugin)
         .add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup_camera)
         .add_systems(Startup, setup_vector_graphics)
@@ -12,7 +17,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn setup_vector_graphics(mut commands: Commands) {
@@ -32,23 +37,12 @@ fn animate_screenspace(
     // Reset scene every frame
     scene.reset();
 
-    // Compute the screen center in world coordinates (camera translation)
-    let center_world = Vec2::new(camera_tf.translation.x, camera_tf.translation.y);
-
-    // Radius: choose some fraction of the smaller window dimension (in pixels)
-    let radius_pixels = window.width().min(window.height()) * 0.25; // 25% of smaller side
-
-    // Convert pixel-based radius to world units by dividing by camera scale.
-    let camera_scale = camera_tf.scale.x; // assume uniform scale on x (Vec3)
-    let radius_world = radius_pixels / camera_scale;
-
-    // Animation parameters
-    let speed = 2.0; // rotations per second multiplier
-    let t = time.elapsed_secs() * speed;
-    let x = center_world.x + radius_world * t.cos();
-    let y = center_world.y + radius_world * t.sin();
-
-    transform.translation = Vec3::new(x, y, transform.translation.z);
+    // Keep the orbit centered and the same size on screen as the camera moves.
+    let radius = window.width().min(window.height()) * 0.25;
+    let angle = time.elapsed_secs() * 2.0;
+    let offset = Vec2::from_angle(angle) * radius;
+    let position = camera_tf.transform_point(offset.extend(0.0));
+    transform.translation = position.truncate().extend(transform.translation.z);
 
     // Animate color green to blue
     let sin_time = time.elapsed_secs().sin().mul_add(0.5, 0.5);

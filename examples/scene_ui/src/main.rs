@@ -3,12 +3,17 @@ use std::{
     ops::DerefMut,
 };
 
-use bevy::{color::palettes::css, prelude::*};
+use bevy::{
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
+    color::palettes::css,
+    prelude::*,
+};
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
+        .add_plugins(PanCameraPlugin)
         .add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup_camera)
         .add_systems(Startup, enable_debug)
@@ -18,7 +23,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn enable_debug(mut options: ResMut<GlobalUiDebugOptions>) {

@@ -1,5 +1,6 @@
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css,
     prelude::*,
 };
@@ -11,6 +12,7 @@ fn main() {
         meta_check: AssetMetaCheck::Never,
         ..default()
     }))
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_systems(Startup, setup_camera)
     .add_systems(Startup, enable_debug)
@@ -21,7 +23,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn enable_debug(mut config: ResMut<GizmoConfigStore>) {

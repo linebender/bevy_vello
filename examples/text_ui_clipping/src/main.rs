@@ -12,6 +12,7 @@
 ///
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css,
     diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin},
     prelude::*,
@@ -26,6 +27,7 @@ fn main() {
         meta_check: AssetMetaCheck::Never,
         ..default()
     }))
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_plugins(FrameTimeDiagnosticsPlugin::default())
     .add_systems(Startup, setup)
@@ -50,7 +52,7 @@ struct TextPosition {
 struct InfoText;
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 
     // Instructions (UI overlay)
     commands.spawn((

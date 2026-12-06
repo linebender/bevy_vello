@@ -1,6 +1,7 @@
 mod ui;
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset, io::embedded::EmbeddedAssetRegistry},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css,
     prelude::*,
 };
@@ -14,6 +15,7 @@ fn main() {
         ..default()
     }))
     .add_plugins(EguiPlugin::default())
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .init_resource::<EmbeddedAssetRegistry>()
     .add_systems(Startup, setup_camera)
@@ -26,7 +28,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn enable_debug(mut options: ResMut<GlobalUiDebugOptions>, mut config: ResMut<GizmoConfigStore>) {
