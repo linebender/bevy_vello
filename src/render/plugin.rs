@@ -1,6 +1,7 @@
 use bevy::{
     asset::load_internal_asset,
-    camera::{CameraUpdateSystems, visibility::VisibilitySystems},
+    camera::visibility::VisibilitySystems,
+    core_pipeline::schedule::{Core2d, Core2dSystems},
     prelude::*,
     render::{
         Render, RenderApp, RenderSystems, extract_component::ExtractComponentPlugin,
@@ -9,7 +10,7 @@ use bevy::{
     sprite_render::Material2dPlugin,
 };
 
-use super::{VelloCanvasSettings, VelloRenderSettings, extract::VelloRenderTarget, systems};
+use super::{VelloCanvasSettings, VelloRenderSettings, composite, systems};
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
     VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderDiagnosticsPlugin,
@@ -34,6 +35,13 @@ impl Plugin for VelloRenderPlugin {
             Shader::from_wgsl
         );
 
+        load_internal_asset!(
+            app,
+            composite::OKLAB_SHADER,
+            "../../shaders/vello_oklab.wgsl",
+            Shader::from_wgsl
+        );
+
         // Diagnostics
         app.add_plugins(VelloRenderDiagnosticsPlugin);
 
@@ -43,6 +51,7 @@ impl Plugin for VelloRenderPlugin {
 
         render_app
             .insert_resource(self.render_settings.clone())
+            .insert_resource(self.canvas_settings.clone())
             .init_resource::<VelloEntityCountData>()
             .init_resource::<VelloFrameProfileData>()
             .init_resource::<VelloViewQueues>()
@@ -57,10 +66,16 @@ impl Plugin for VelloRenderPlugin {
             )
             .add_systems(
                 Render,
-                (systems::sort_render_items, systems::render_frame)
-                    .chain()
-                    .in_set(RenderSystems::Render)
+                (systems::sort_render_items, composite::prepare_canvases)
+                    .in_set(RenderSystems::PrepareBindGroups)
                     .run_if(resource_exists::<RenderDevice>),
+            )
+            .add_systems(
+                Core2d,
+                (systems::render_frame, composite::composite_canvas)
+                    .chain()
+                    .after(Core2dSystems::MainPass)
+                    .before(Core2dSystems::EarlyPostProcess),
             )
             .add_systems(
                 Render,
@@ -69,16 +84,7 @@ impl Plugin for VelloRenderPlugin {
 
         app.add_plugins(ExtractComponentPlugin::<VelloView>::default());
 
-        app.insert_resource(self.canvas_settings.clone())
-            .add_plugins((
-                Material2dPlugin::<VelloCanvasMaterial>::default(),
-                ExtractComponentPlugin::<VelloRenderTarget>::default(),
-            ))
-            .add_systems(Startup, systems::setup_rendertarget)
-            .add_systems(
-                PostUpdate,
-                (systems::resize_rendertargets.after(CameraUpdateSystems),),
-            );
+        app.add_plugins(Material2dPlugin::<VelloCanvasMaterial>::default());
     }
 
     fn finish(&self, app: &mut App) {

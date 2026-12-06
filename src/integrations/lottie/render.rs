@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::{
     camera::visibility::RenderLayers,
     prelude::*,
@@ -90,7 +90,7 @@ pub fn extract_world_lottie_assets(
 
 pub fn extract_ui_lottie_assets(
     mut commands: Commands,
-    query_views: Query<(Entity, Option<&RenderLayers>), (With<Camera2d>, With<VelloView>)>,
+    views: Extract<Query<(&RenderEntity, Option<&RenderLayers>), With<VelloView>>>,
     query_vectors: Extract<
         Query<(
             &UiVelloLottie,
@@ -101,6 +101,7 @@ pub fn extract_ui_lottie_assets(
             &ComputedStackIndex,
             Option<&RenderLayers>,
             &InheritedVisibility,
+            &ComputedUiTargetCamera,
             Option<&CalculatedClip>,
         )>,
     >,
@@ -118,6 +119,7 @@ pub fn extract_ui_lottie_assets(
         ui_stack_index,
         render_layers,
         inherited_visibility,
+        target_camera,
         calc_clip,
     ) in query_vectors.iter()
     {
@@ -132,26 +134,22 @@ pub fn extract_ui_lottie_assets(
             continue;
         };
 
-        // Check if any camera renders this asset
-        let asset_render_layers = render_layers.unwrap_or_default();
-        for (view, camera_layers) in &query_views {
-            if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-                continue;
-            }
-            commands
-                .spawn(ExtractedUiVelloLottie {
-                    asset: asset.clone(),
-                    ui_transform: *ui_transform,
-                    theme: theme.cloned(),
-                    playhead: playhead.frame(),
-                    alpha: asset.alpha,
-                    ui_node: *ui_node,
-                    ui_stack_index: ui_stack_index.0,
-                    clip: calc_clip.map(|c| c.clip),
-                })
-                .insert((TemporaryRenderEntity, DrawView(view)));
-            n_lotties += 1;
-        }
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
+            continue;
+        };
+        commands
+            .spawn(ExtractedUiVelloLottie {
+                asset: asset.clone(),
+                ui_transform: *ui_transform,
+                theme: theme.cloned(),
+                playhead: playhead.frame(),
+                alpha: asset.alpha,
+                ui_node: *ui_node,
+                ui_stack_index: ui_stack_index.0,
+                clip: calc_clip.map(|c| c.clip),
+            })
+            .insert((TemporaryRenderEntity, view));
+        n_lotties += 1;
     }
 
     frame_data.n_ui_lotties = n_lotties;

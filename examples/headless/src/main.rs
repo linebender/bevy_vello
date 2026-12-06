@@ -11,11 +11,7 @@ use bevy::{
     render::{
         RenderApp,
         camera::CameraRenderGraph,
-        renderer::{RenderGraph, RenderGraphSystems},
-        view::{
-            ViewTarget,
-            screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
-        },
+        view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
     },
 };
 use bevy_vello::{
@@ -56,13 +52,10 @@ fn main() {
         screenshot.run_if((move || rendered.load(Ordering::Relaxed)).and_then(run_once)),
     );
     // The camera exists only after the SVG loads. Signal once its frame has been submitted.
-    app.sub_app_mut(RenderApp).add_systems(
-        RenderGraph,
-        (move |_: Single<&ViewTarget, With<VelloView>>| {
-            render_signal.store(true, Ordering::Relaxed)
-        })
-        .in_set(RenderGraphSystems::Finish),
-    );
+    app.sub_app_mut(RenderApp)
+        .add_observer(move |_: On<bevy_vello::render::VelloViewRendered>| {
+            render_signal.store(true, Ordering::Relaxed);
+        });
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }

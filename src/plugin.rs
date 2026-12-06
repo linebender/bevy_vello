@@ -5,7 +5,7 @@ use crate::render::{VelloCanvasSettings, VelloRenderPlugin, VelloRenderSettings}
 
 #[derive(Clone)]
 pub struct VelloPlugin {
-    /// The render layers that will be used for the Vello canvas mesh.
+    /// Only composite Vello into cameras intersecting these render layers.
     pub canvas_render_layers: RenderLayers,
 
     /// Use CPU instead of GPU

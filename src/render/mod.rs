@@ -20,6 +20,7 @@ use bevy::{
 };
 use vello::{AaConfig, AaSupport, kurbo::Affine};
 
+mod composite;
 mod plugin;
 mod systems;
 
@@ -37,6 +38,10 @@ pub const RT_SHADER_HANDLE: Handle<Shader> = uuid_handle!("e7235b72-1181-4e18-a9
 #[derive(Component, Debug, Clone, Copy, ExtractComponent)]
 #[require(Camera2d)]
 pub struct VelloView;
+
+/// Render-world event emitted after a camera records its Vello composite pass.
+#[derive(EntityEvent)]
+pub struct VelloViewRendered(pub Entity);
 
 /// A canvas material, with a shader that samples a texture with view-independent UV coordinates.
 #[derive(AsBindGroup, TypePath, Asset, Clone)]

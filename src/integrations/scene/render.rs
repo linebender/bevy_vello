@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 use bevy::render::Extract;
@@ -61,7 +61,7 @@ pub fn extract_world_scenes(
 
 pub fn extract_ui_scenes(
     mut commands: Commands,
-    query_views: Query<(Entity, Option<&RenderLayers>), (With<Camera2d>, With<VelloView>)>,
+    views: Extract<Query<(&RenderEntity, Option<&RenderLayers>), With<VelloView>>>,
     query_scenes: Extract<
         Query<(
             &UiVelloScene,
@@ -70,6 +70,7 @@ pub fn extract_ui_scenes(
             &ComputedUiRenderTargetInfo,
             &UiGlobalTransform,
             &InheritedVisibility,
+            &ComputedUiTargetCamera,
             Option<&RenderLayers>,
             Option<&CalculatedClip>,
         )>,
@@ -85,6 +86,7 @@ pub fn extract_ui_scenes(
         ui_render_target,
         ui_transform,
         inherited_visibility,
+        target_camera,
         render_layers,
         calc_clip,
     ) in query_scenes.iter()
@@ -94,24 +96,20 @@ pub fn extract_ui_scenes(
         if !inherited_visibility.get() {
             continue;
         }
-        // Check if any camera renders this asset
-        let asset_render_layers = render_layers.unwrap_or_default();
-        for (view, camera_layers) in &query_views {
-            if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-                continue;
-            }
-            commands
-                .spawn(ExtractedUiVelloScene {
-                    scene: scene.clone(),
-                    ui_transform: *ui_transform,
-                    ui_node: *ui_node,
-                    ui_stack_index: ui_stack_index.0,
-                    ui_render_target: *ui_render_target,
-                    clip: calc_clip.map(|c| c.clip),
-                })
-                .insert((TemporaryRenderEntity, DrawView(view)));
-            n_scenes += 1;
-        }
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
+            continue;
+        };
+        commands
+            .spawn(ExtractedUiVelloScene {
+                scene: scene.clone(),
+                ui_transform: *ui_transform,
+                ui_node: *ui_node,
+                ui_stack_index: ui_stack_index.0,
+                ui_render_target: *ui_render_target,
+                clip: calc_clip.map(|c| c.clip),
+            })
+            .insert((TemporaryRenderEntity, view));
+        n_scenes += 1;
     }
 
     frame_data.n_ui_scenes = n_scenes;

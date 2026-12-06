@@ -61,7 +61,7 @@ impl Plugin for VelloTextIntegrationPlugin {
             )
             .add_systems(
                 Render,
-                render::prepare_text_affines.in_set(RenderSystems::Prepare),
+                render::prepare_text_affines.in_set(RenderSystems::PrepareResources),
             );
     }
 }

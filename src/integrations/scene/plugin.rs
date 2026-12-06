@@ -39,7 +39,7 @@ impl Plugin for SceneIntegrationPlugin {
             )
             .add_systems(
                 Render,
-                render::prepare_scene_affines.in_set(RenderSystems::Prepare),
+                render::prepare_scene_affines.in_set(RenderSystems::PrepareResources),
             );
     }
 }

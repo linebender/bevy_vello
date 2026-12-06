@@ -1,4 +1,4 @@
-use crate::render::extract::DrawView;
+use crate::render::extract::{DrawView, ui_draw_view};
 use bevy::{
     camera::visibility::RenderLayers,
     prelude::*,
@@ -69,13 +69,14 @@ pub fn extract_world_text(
 
 pub fn extract_ui_text(
     mut commands: Commands,
-    query_views: Query<(Entity, Option<&RenderLayers>), (With<Camera2d>, With<VelloView>)>,
+    views: Extract<Query<(&RenderEntity, Option<&RenderLayers>), With<VelloView>>>,
     query_scenes: Extract<
         Query<(
             &UiVelloText,
             &VelloTextAnchor,
             &UiGlobalTransform,
             &InheritedVisibility,
+            &ComputedUiTargetCamera,
             Option<&RenderLayers>,
             &ComputedNode,
             &ComputedStackIndex,
@@ -93,6 +94,7 @@ pub fn extract_ui_text(
         text_anchor,
         ui_transform,
         inherited_visibility,
+        target_camera,
         render_layers,
         ui_node,
         ui_stack_index,
@@ -111,25 +113,21 @@ pub fn extract_ui_text(
             continue;
         };
 
-        // Check if any camera renders this asset
-        let asset_render_layers = render_layers.unwrap_or_default();
-        for (view, camera_layers) in &query_views {
-            if !asset_render_layers.intersects(camera_layers.unwrap_or_default()) {
-                continue;
-            }
-            commands
-                .spawn(ExtractedUiVelloText {
-                    text: text.clone(),
-                    text_anchor: *text_anchor,
-                    ui_transform: *ui_transform,
-                    ui_node: *ui_node,
-                    ui_stack_index: ui_stack_index.0,
-                    ui_render_target: *ui_render_target,
-                    clip: calc_clip.map(|c| c.clip),
-                })
-                .insert((TemporaryRenderEntity, DrawView(view)));
-            n_texts += 1;
-        }
+        let Some(view) = ui_draw_view(target_camera, render_layers, &views) else {
+            continue;
+        };
+        commands
+            .spawn(ExtractedUiVelloText {
+                text: text.clone(),
+                text_anchor: *text_anchor,
+                ui_transform: *ui_transform,
+                ui_node: *ui_node,
+                ui_stack_index: ui_stack_index.0,
+                ui_render_target: *ui_render_target,
+                clip: calc_clip.map(|c| c.clip),
+            })
+            .insert((TemporaryRenderEntity, view));
+        n_texts += 1;
     }
 
     frame_data.n_ui_texts = n_texts;
