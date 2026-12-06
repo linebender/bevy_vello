@@ -38,6 +38,7 @@ enum Case {
     LottieTiger,
     Scene,
     CameraImage,
+    LayeredCube,
 }
 
 fn main() -> Result<()> {

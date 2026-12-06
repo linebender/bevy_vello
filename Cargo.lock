@@ -5517,6 +5517,7 @@ dependencies = [
  "bevy",
  "bevy_vello",
  "clap",
+ "layered_cube",
 ]
 
 [[package]]

@@ -7,7 +7,7 @@ use std::{
 };
 
 use bevy::{
-    camera::{RenderTarget, visibility::RenderLayers},
+    camera::RenderTarget,
     prelude::*,
     render::{
         RenderApp,
@@ -44,30 +44,36 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     .add_plugins((
         bevy::app::ScheduleRunnerPlugin::default(),
         VelloPlugin {
-            canvas_render_layers: RenderLayers::layer(0).with(1),
+            canvas_render_layers: layered_cube::layers().with(0),
             ..default()
         },
     ));
 
     let world = app.world_mut();
-    let camera = world.spawn_empty().id();
-    let asset = spawn_case(world, case);
-    let server = world.resource::<AssetServer>().clone();
-    let image = Image::new_target_texture(256, 256, TextureFormat::Rgba8UnormSrgb, None);
+    let size = if case == Case::LayeredCube { 512 } else { 256 };
+    let image = Image::new_target_texture(size, size, TextureFormat::Rgba8UnormSrgb, None);
     let target = world.resource_mut::<Assets<Image>>().add(image);
-    let camera_target = target.clone();
-    app.add_systems(
-        Update,
-        (move |mut commands: Commands| {
-            commands
-                .entity(camera)
-                .insert((VelloView, RenderTarget::Image(camera_target.clone().into())));
-        })
-        .run_if(
-            (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
-                .and_then(run_once),
-        ),
-    );
+    let camera = if case == Case::LayeredCube {
+        layered_cube::spawn(world, RenderTarget::Image(target.clone().into()))
+    } else {
+        let camera = world.spawn_empty().id();
+        let asset = spawn_case(world, case);
+        let server = world.resource::<AssetServer>().clone();
+        let camera_target = target.clone();
+        app.add_systems(
+            Update,
+            (move |mut commands: Commands| {
+                commands
+                    .entity(camera)
+                    .insert((VelloView, RenderTarget::Image(camera_target.clone().into())));
+            })
+            .run_if(
+                (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
+                    .and_then(run_once),
+            ),
+        );
+        camera
+    };
 
     // The render world signals once the display camera has rendered and its pipelines are ready.
     let rendered = Arc::new(AtomicBool::new(false));
@@ -161,6 +167,7 @@ fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAsset
             ));
             Some(id)
         }
+        Case::LayeredCube => unreachable!("the layered cube spawns its own cameras"),
         Case::Scene => {
             let mut scene = VelloScene2d::new();
             scene.fill(

@@ -6,6 +6,10 @@ edition.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+default = ["window"]
+window = ["bevy/bevy_winit", "bevy/wayland", "bevy/x11"]
+
 [dependencies]
 bevy_vello = { path = "../../" }
-bevy = { workspace = true, features = ["3d_bevy_render", "bevy_winit", "wayland", "x11"] }
+bevy = { workspace = true, features = ["3d_bevy_render"] }
