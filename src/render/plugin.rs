@@ -44,6 +44,7 @@ impl Plugin for VelloRenderPlugin {
 
         // Diagnostics
         app.add_plugins(VelloRenderDiagnosticsPlugin);
+        app.add_plugins(super::images::ImagePlugin);
 
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
             return;
