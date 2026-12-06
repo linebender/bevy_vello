@@ -1,7 +1,9 @@
 //! Composite the private Vello surface into the current Bevy camera.
 use bevy::{
+    asset::uuid_handle,
     camera::{CompositingSpace, visibility::RenderLayers},
     core_pipeline::blit::{BlitPipeline, BlitPipelineKey},
+    platform::collections::HashMap,
     prelude::*,
     render::{
         camera::ExtractedCamera,
@@ -12,6 +14,9 @@ use bevy::{
 };
 
 use super::{VelloCanvasSettings, VelloView, VelloViewQueues};
+
+pub(super) const OKLAB_SHADER: Handle<Shader> =
+    uuid_handle!("61b92c48-dbfc-44c5-a781-844fa3c2925d");
 
 #[derive(Component)]
 pub(super) struct ViewCanvas {
@@ -33,10 +38,12 @@ pub(super) fn prepare_canvases(
         ),
         With<VelloView>,
     >,
+    mut pipelines: Local<
+        HashMap<(TextureFormat, Option<CompositingSpace>), CachedRenderPipelineId>,
+    >,
     settings: Res<VelloCanvasSettings>,
     device: Res<RenderDevice>,
     cache: Res<PipelineCache>,
-    mut pipelines: ResMut<SpecializedRenderPipelines<BlitPipeline>>,
     blit: Res<BlitPipeline>,
 ) {
     for (view, camera, target, layers, canvas) in &views {
@@ -55,17 +62,23 @@ pub(super) fn prepare_canvases(
             }
             continue;
         }
-        let pipeline = pipelines.specialize(
-            &cache,
-            &blit,
-            BlitPipelineKey {
-                target_format: target.main_texture_format(),
+        let format = target.main_texture_format();
+        let space = target.compositing_space;
+        let pipeline = *pipelines.entry((format, space)).or_insert_with(|| {
+            let mut descriptor = blit.specialize(BlitPipelineKey {
+                target_format: format,
                 blend_state: Some(BlendState::ALPHA_BLENDING),
                 samples: 1,
-                source_space: (target.compositing_space != Some(CompositingSpace::Srgb))
+                source_space: (space != Some(CompositingSpace::Srgb))
                     .then_some(CompositingSpace::Srgb),
-            },
-        );
+            });
+            if space == Some(CompositingSpace::Oklab) {
+                let fragment = descriptor.fragment.as_mut().unwrap();
+                fragment.shader = OKLAB_SHADER;
+                fragment.entry_point = Some("fragment".into());
+            }
+            cache.queue_render_pipeline(descriptor)
+        });
         if canvas.is_some_and(|canvas| canvas.size == size && canvas.pipeline == pipeline) {
             continue;
         }

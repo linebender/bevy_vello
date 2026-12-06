@@ -35,6 +35,13 @@ impl Plugin for VelloRenderPlugin {
             Shader::from_wgsl
         );
 
+        load_internal_asset!(
+            app,
+            composite::OKLAB_SHADER,
+            "../../shaders/vello_oklab.wgsl",
+            Shader::from_wgsl
+        );
+
         // Diagnostics
         app.add_plugins(VelloRenderDiagnosticsPlugin);
 
