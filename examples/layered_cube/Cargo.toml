@@ -1,0 +1,11 @@
+[package]
+name = "layered_cube"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bevy_vello = { path = "../../" }
+bevy = { workspace = true, features = ["3d_bevy_render", "bevy_winit", "wayland", "x11"] }
