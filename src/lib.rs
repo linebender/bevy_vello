@@ -1,6 +1,30 @@
 #![allow(clippy::type_complexity)]
 // #![deny(missing_docs)] -- This would be great! But we are far away.
-//! An integration to render SVG and Lottie assets in Bevy with Vello.
+//! Render vector scenes in Bevy with Vello. Enable the `svg`, `lottie`, or `text`
+//! feature for the corresponding asset integration.
+//!
+//! Add [`VelloPlugin`] and attach [`VelloView`](prelude::VelloView) to the camera:
+//!
+//! ```no_run
+//! use bevy::prelude::*;
+//! use bevy_vello::{VelloPlugin, prelude::*};
+//!
+//! App::new()
+//!     .add_plugins((DefaultPlugins, VelloPlugin::default()))
+//!     .add_systems(Startup, |mut commands: Commands| {
+//!         commands.spawn((Camera2d, VelloView));
+//!         let mut scene = VelloScene2d::new();
+//!         scene.fill(
+//!             peniko::Fill::NonZero,
+//!             kurbo::Affine::IDENTITY,
+//!             peniko::Color::WHITE,
+//!             None,
+//!             &kurbo::Circle::new((0.0, 0.0), 40.0),
+//!         );
+//!         commands.spawn(scene);
+//!     })
+//!     .run();
+//! ```
 
 mod plugin;
 pub use plugin::VelloPlugin;
