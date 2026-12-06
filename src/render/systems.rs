@@ -108,7 +108,7 @@ pub fn sort_render_items(
             scene.ui_stack_index,
             VelloUiRenderItem::Scene {
                 affine: *affine,
-                clip: to_kurbo_clip(scene.clip),
+
                 item: scene.clone(),
             },
         ));
@@ -130,7 +130,7 @@ pub fn sort_render_items(
                 svg.ui_stack_index,
                 VelloUiRenderItem::Svg {
                     affine: *affine,
-                    clip: to_kurbo_clip(svg.clip),
+
                     item: svg.clone(),
                 },
             ));
@@ -153,7 +153,7 @@ pub fn sort_render_items(
                 lottie.ui_stack_index,
                 VelloUiRenderItem::Lottie {
                     affine: *affine,
-                    clip: to_kurbo_clip(lottie.clip),
+
                     item: lottie.clone(),
                 },
             ));
@@ -176,7 +176,7 @@ pub fn sort_render_items(
                 text.ui_stack_index,
                 VelloUiRenderItem::Text {
                     affine: *affine,
-                    clip: to_kurbo_clip(text.clip),
+
                     item: text.clone(),
                 },
             ));
@@ -326,23 +326,32 @@ pub fn render_frame(
             continue;
         }
 
-        // Extract the clip rect (pre-scaled to physical pixels in sort_render_items)
         let clip = match render_item {
-            VelloUiRenderItem::Scene { clip, .. } => clip,
+            VelloUiRenderItem::Scene { item, .. } => &item.clip,
             #[cfg(feature = "lottie")]
-            VelloUiRenderItem::Lottie { clip, .. } => clip,
+            VelloUiRenderItem::Lottie { item, .. } => &item.clip,
             #[cfg(feature = "svg")]
-            VelloUiRenderItem::Svg { clip, .. } => clip,
+            VelloUiRenderItem::Svg { item, .. } => &item.clip,
             #[cfg(feature = "text")]
-            VelloUiRenderItem::Text { clip, .. } => clip,
+            VelloUiRenderItem::Text { item, .. } => &item.clip,
         };
 
-        if let Some(clip_rect) = clip {
-            scene_buffer.push_clip_layer(
-                vello::peniko::Fill::NonZero,
-                vello::kurbo::Affine::IDENTITY,
-                clip_rect,
-            );
+        let Some(rects) = clip.rects() else { continue };
+        let mut layers = 0;
+        #[cfg(feature = "text")]
+        let mut clip_bounds: Option<vello::kurbo::Rect> = None;
+        for region in rects {
+            if let Some(rect) = to_kurbo_clip(Some(region.rect)) {
+                let transform = region.world_to_clip_local.inverse().to_cols_array();
+                let affine = vello::kurbo::Affine::new(transform.map(f64::from));
+                scene_buffer.push_clip_layer(vello::peniko::Fill::NonZero, affine, &rect);
+                layers += 1;
+                #[cfg(feature = "text")]
+                {
+                    let bounds = affine.transform_rect_bbox(rect);
+                    clip_bounds = Some(clip_bounds.map_or(bounds, |r| r.intersect(bounds)));
+                }
+            }
         }
 
         match render_item {
@@ -416,7 +425,6 @@ pub fn render_frame(
             #[cfg(feature = "text")]
             VelloUiRenderItem::Text {
                 affine,
-                clip,
                 item:
                     ExtractedUiVelloText {
                         text,
@@ -437,13 +445,13 @@ pub fn render_frame(
                         text.max_advance,
                         *text_anchor,
                         Some(logical_size),
-                        *clip,
+                        clip_bounds,
                     );
                 }
             }
         }
 
-        if clip.is_some() {
+        for _ in 0..layers {
             scene_buffer.pop_layer();
         }
     }

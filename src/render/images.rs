@@ -17,7 +17,7 @@ use bevy::{
         render_resource::*,
         renderer::{CurrentView, FlushCommands, RenderContext, RenderDevice, RenderQueue},
         texture::GpuImage,
-        view::ViewTarget,
+        view::{ResolvedCompositingSpace, ViewTarget},
     },
 };
 use vello::peniko::{ImageAlphaType, ImageData, ImageFormat};
@@ -26,6 +26,7 @@ use super::VelloRenderer;
 
 /// Registry of Bevy image assets used by Vello scenes.
 #[derive(Default, Clone, Resource, ExtractResource)]
+#[extract_app(bevy::render::RenderApp)]
 pub struct VelloImages(HashMap<AssetId<Image>, ImageData>);
 
 #[derive(Debug, thiserror::Error)]
@@ -296,7 +297,11 @@ struct PendingImageWrite(bool);
 #[allow(clippy::too_many_arguments)]
 fn update_camera_image(
     current: Res<CurrentView>,
-    cameras: Query<(&ExtractedCamera, &ViewTarget)>,
+    cameras: Query<(
+        &ExtractedCamera,
+        &ViewTarget,
+        Option<&ResolvedCompositingSpace>,
+    )>,
     blit: Res<BlitPipeline>,
     mut conversions: Local<HashMap<CompositingSpace, CachedRenderPipelineId>>,
     cache: Res<ImageCache>,
@@ -305,7 +310,7 @@ fn update_camera_image(
     mut pending: ResMut<PendingImageWrite>,
     mut ctx: RenderContext,
 ) {
-    let Ok((camera, view_target)) = cameras.get(current.0) else {
+    let Ok((camera, view_target, space)) = cameras.get(current.0) else {
         return;
     };
     let Some(NormalizedRenderTarget::Image(target)) = &camera.target else {
@@ -321,7 +326,7 @@ fn update_camera_image(
     let Some(output) = view_target.out_texture() else {
         return;
     };
-    let space = camera.compositing_space.unwrap_or(CompositingSpace::Linear);
+    let space = space.and_then(|s| s.0).unwrap_or(CompositingSpace::Linear);
     let pipeline = *conversions.entry(space).or_insert_with(|| {
         let mut descriptor = blit.specialize(conversion_key());
         let fragment = descriptor.fragment.as_mut().unwrap();
