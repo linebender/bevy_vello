@@ -1,6 +1,7 @@
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
     camera::primitives::Aabb,
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css,
     input::{ButtonState, keyboard::KeyboardInput},
     prelude::*,
@@ -25,6 +26,7 @@ fn main() {
                 ..default()
             }),
     )
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_systems(
         Startup,
@@ -56,7 +58,7 @@ const CELL_WIDTH: f32 = SCREEN_WIDTH / 4.0;
 const CELL_HEIGHT: f32 = SCREEN_HEIGHT / 5.0;
 
 fn spawn_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn enable_debug(mut options: ResMut<GlobalUiDebugOptions>, mut config: ResMut<GizmoConfigStore>) {

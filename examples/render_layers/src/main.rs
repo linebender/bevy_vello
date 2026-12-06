@@ -4,6 +4,7 @@ use std::ops::DerefMut;
 
 use bevy::{
     camera::{primitives::Aabb, visibility::RenderLayers},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css,
     prelude::*,
 };
@@ -12,11 +13,12 @@ use bevy_vello::{VelloPlugin, prelude::*};
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
+        .add_plugins(PanCameraPlugin)
         .add_plugins(VelloPlugin {
             canvas_render_layers: RenderLayers::layer(1).with(2),
             ..default()
         })
-        .add_systems(Startup, (setup_gizmos, setup_scene))
+        .add_systems(Startup, (setup_scene, setup_gizmos).chain())
         .add_systems(Update, (animation, run_gizmos))
         .run();
 }
@@ -29,10 +31,15 @@ struct AnimationScene;
 #[derive(Component)]
 struct BackgroundScene;
 
-fn setup_gizmos(mut commands: Commands, mut config_store: ResMut<GizmoConfigStore>) {
+fn setup_gizmos(
+    camera: Single<Entity, With<VelloView>>,
+    mut commands: Commands,
+    mut config_store: ResMut<GizmoConfigStore>,
+) {
     // This camera can only see Gizmos.
     commands.spawn((
         Camera2d,
+        ChildOf(*camera),
         Camera {
             // This camera will render LAST.
             order: 1,
@@ -55,6 +62,7 @@ fn setup_scene(mut commands: Commands) {
             ..default()
         },
         RenderLayers::layer(1).with(2),
+        PanCamera::default(),
         VelloView,
     ));
 

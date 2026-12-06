@@ -59,6 +59,8 @@ cargo run -p <example name>
 cargo run -p <example name>
 ```
 
+In the interactive 2D examples, use WASD to pan, Q/E to rotate, and the scroll wheel to zoom. UI elements stay fixed on screen.
+
 ### Web platform
 
 Because Vello relies heavily on compute shaders, we rely on the emerging WebGPU standard to run on the web.

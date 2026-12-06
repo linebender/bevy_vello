@@ -1,5 +1,6 @@
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     prelude::*,
     ui::ContentSize,
 };
@@ -13,6 +14,7 @@ fn main() {
         meta_check: AssetMetaCheck::Never,
         ..default()
     }))
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_systems(
         Startup,
@@ -28,7 +30,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn setup_worldspace_text(mut commands: Commands, asset_server: ResMut<AssetServer>) {

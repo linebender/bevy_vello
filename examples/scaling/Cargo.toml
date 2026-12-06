@@ -14,4 +14,4 @@ bevy_vello = { path = "../../", features = [
   "text",
   "default_font",
 ] }
-bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "bevy_gizmos", "bevy_ui_debug"] }
+bevy = { workspace = true, features = ["bevy_winit", "wayland", "x11", "pan_camera", "bevy_gizmos", "bevy_ui_debug"] }

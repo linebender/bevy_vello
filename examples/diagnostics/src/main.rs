@@ -1,9 +1,14 @@
-use bevy::{diagnostic::DiagnosticsStore, prelude::*};
+use bevy::{
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
+    diagnostic::DiagnosticsStore,
+    prelude::*,
+};
 use bevy_vello::{VelloPlugin, prelude::*};
 
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
+        .add_plugins(PanCameraPlugin)
         .add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup)
         .add_systems(Update, simple_animation)
@@ -13,7 +18,7 @@ fn main() {
 }
 
 fn setup(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
     for i in 0..5 {
         commands.spawn((
             VelloScene2d::new(),

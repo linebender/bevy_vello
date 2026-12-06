@@ -1,5 +1,6 @@
 use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
+    camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     prelude::*,
     window::PrimaryWindow,
 };
@@ -11,6 +12,7 @@ fn main() {
         meta_check: AssetMetaCheck::Never,
         ..default()
     }))
+    .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_systems(Startup, setup_camera)
     .add_systems(Startup, load_lottie)
@@ -20,7 +22,7 @@ fn main() {
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, VelloView));
+    commands.spawn((Camera2d, PanCamera::default(), VelloView));
 }
 
 fn load_lottie(mut commands: Commands, asset_server: ResMut<AssetServer>) {
@@ -41,26 +43,12 @@ fn animate_svg_worldspace(
     let window = *window;
     let camera_tf = *camera_query;
 
-    // Compute the screen center in world coordinates (camera translation)
-    let center_world = Vec2::new(camera_tf.translation.x, camera_tf.translation.y);
-
-    // Radius: choose some fraction of the smaller window dimension (in pixels)
-    let radius_pixels = window.width().min(window.height()) * 0.25; // 25% of smaller side
-
-    // Convert pixel-based radius to world units by dividing by camera scale.
-    // For Camera2d, zooming is usually represented by camera_tf.scale (uniform).
-    // If your camera uses other projection settings, you may need to adjust conversion.
-    let camera_scale = camera_tf.scale.x; // assume uniform scale on x (Vec3)
-    let radius_world = radius_pixels / camera_scale;
-
-    // Animation parameters
-    let speed = 2.0; // rotations per second multiplier
-    let t = time.elapsed_secs() * speed;
-
-    let x = center_world.x + radius_world * t.cos();
-    let y = center_world.y + radius_world * t.sin();
-
-    transform.translation = Vec3::new(x, y, transform.translation.z);
+    // Keep the orbit centered and the same size on screen as the camera moves.
+    let radius = window.width().min(window.height()) * 0.25;
+    let angle = time.elapsed_secs() * 2.0;
+    let offset = Vec2::from_angle(angle) * radius;
+    let position = camera_tf.transform_point(offset.extend(0.0));
+    transform.translation = position.truncate().extend(transform.translation.z);
 
     Ok(())
 }

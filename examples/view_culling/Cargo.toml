@@ -18,6 +18,7 @@ bevy = { workspace = true, features = [
   "bevy_winit",
   "wayland",
   "x11",
+  "pan_camera",
   "default_font",
   "bevy_gizmos",
   "bevy_ui_debug",
