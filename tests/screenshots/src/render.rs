@@ -50,7 +50,7 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
 
     let world = app.world_mut();
     let camera = world.spawn_empty().id();
-    let asset = spawn_case(world, case, camera);
+    let asset = spawn_case(world, case);
     let server = world.resource::<AssetServer>().clone();
     let image = Image::new_target_texture(256, 256, TextureFormat::Rgba8UnormSrgb, None);
     let target = world.resource_mut::<Assets<Image>>().add(image);
@@ -83,11 +83,7 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     }
     app.add_systems(
         Update,
-        (move |mut commands: Commands, source: Option<Res<super::camera_image::FixtureImages>>| {
-            if let Some(source) = source {
-                // Redirect the producer into Bevy's screenshot attachment on the capture frame.
-                commands.spawn(Screenshot::image(source.producer.clone()));
-            }
+        (move |mut commands: Commands| {
             let path = output.clone();
             commands.spawn(Screenshot::image(target.clone())).observe(
                 move |capture: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
@@ -112,15 +108,11 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     app.run()
 }
 
-fn spawn_case(
-    world: &mut World,
-    case: Case,
-    camera: Entity,
-) -> Option<bevy::asset::UntypedAssetId> {
+fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAssetId> {
     let server = world.resource::<AssetServer>().clone();
     match case {
         Case::CameraImage => {
-            super::camera_image::setup(world, camera);
+            super::camera_image::setup(world);
             None
         }
         Case::TextDefault | Case::TextCustom | Case::TextStyled => {
