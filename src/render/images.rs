@@ -15,7 +15,7 @@ use bevy::{
         extract_resource::{ExtractResource, ExtractResourcePlugin},
         render_asset::{ExtractedAssets, RenderAssets},
         render_resource::*,
-        renderer::{CurrentView, PendingCommandBuffers, RenderContext, RenderDevice, RenderQueue},
+        renderer::{CurrentView, FlushCommands, RenderContext, RenderDevice, RenderQueue},
         texture::GpuImage,
         view::ViewTarget,
     },
@@ -356,13 +356,10 @@ fn submit_image_writes(
     current: Res<CurrentView>,
     views: Query<(), With<super::VelloView>>,
     mut pending: ResMut<PendingImageWrite>,
-    mut buffers: ResMut<PendingCommandBuffers>,
-    queue: Res<RenderQueue>,
+    mut commands: FlushCommands,
 ) {
     if pending.0 && views.contains(current.0) {
-        if !buffers.is_empty() {
-            queue.submit(buffers.take());
-        }
+        commands.flush();
         pending.0 = false;
     }
 }
