@@ -225,9 +225,12 @@ pub(crate) enum VelloUiRenderItem {
 /// Internally used to buffer sorted assets prepared for the next frame.
 #[derive(Resource, Default)]
 pub(crate) struct VelloRenderQueue {
-    world: Vec<VelloWorldRenderItem>,
-    ui: Vec<VelloUiRenderItem>,
+    world: Vec<(f32, VelloWorldRenderItem)>,
+    ui: Vec<(u32, VelloUiRenderItem)>,
 }
+
+#[derive(Resource, Default, Deref, DerefMut)]
+pub(crate) struct VelloViewQueues(bevy::ecs::entity::EntityHashMap<VelloRenderQueue>);
 
 /// Internally used for diagnostics.
 #[derive(Resource, Default, Debug, Clone, Reflect)]

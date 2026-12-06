@@ -12,7 +12,7 @@ use bevy::{
 use super::{VelloCanvasSettings, VelloRenderSettings, extract::VelloRenderTarget, systems};
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
-    VelloRenderQueue, VelloRenderer, VelloView, diagnostics::VelloRenderDiagnosticsPlugin,
+    VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderDiagnosticsPlugin,
     extract::VelloExtractStep,
 };
 
@@ -45,7 +45,7 @@ impl Plugin for VelloRenderPlugin {
             .insert_resource(self.render_settings.clone())
             .init_resource::<VelloEntityCountData>()
             .init_resource::<VelloFrameProfileData>()
-            .init_resource::<VelloRenderQueue>()
+            .init_resource::<VelloViewQueues>()
             .configure_sets(
                 ExtractSchedule,
                 (

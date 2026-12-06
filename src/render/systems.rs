@@ -19,9 +19,10 @@ use bevy::{
 use vello::{RenderParams, Scene};
 
 use super::{
-    VelloCanvasMaterial, VelloCanvasSettings, VelloEntityCountData, VelloFrameProfileData,
-    VelloRenderQueue, VelloRenderSettings, VelloRenderer, VelloWorldRenderItem,
-    extract::VelloRenderTarget, prepare::PreparedAffine,
+    VelloCanvasMaterial, VelloCanvasSettings, VelloFrameProfileData, VelloRenderSettings,
+    VelloRenderer, VelloViewQueues, VelloWorldRenderItem,
+    extract::{DrawView, VelloRenderTarget},
+    prepare::PreparedAffine,
 };
 #[cfg(feature = "lottie")]
 use crate::integrations::lottie::render::{ExtractedUiVelloLottie, ExtractedVelloLottie2d};
@@ -102,53 +103,40 @@ pub fn setup_image(images: &mut Assets<Image>, width: u32, height: u32) -> Handl
 
 #[allow(clippy::too_many_arguments, reason = "Many features gates")]
 pub fn sort_render_items(
-    view_world_scenes: Query<(&PreparedAffine, &ExtractedVelloScene2d)>,
-    view_ui_scenes: Query<(&PreparedAffine, &ExtractedUiVelloScene)>,
-    #[cfg(feature = "text")] view_world_text: Query<(&PreparedAffine, &ExtractedVelloText2d)>,
-    #[cfg(feature = "text")] view_ui_text: Query<(&PreparedAffine, &ExtractedUiVelloText)>,
-    #[cfg(feature = "svg")] view_world_svgs: Query<(&PreparedAffine, &ExtractedVelloSvg2d)>,
-    #[cfg(feature = "svg")] view_ui_svgs: Query<(&PreparedAffine, &ExtractedUiVelloSvg)>,
+    view_world_scenes: Query<(&DrawView, &PreparedAffine, &ExtractedVelloScene2d)>,
+    view_ui_scenes: Query<(&DrawView, &PreparedAffine, &ExtractedUiVelloScene)>,
+    #[cfg(feature = "text")] view_world_text: Query<(
+        &DrawView,
+        &PreparedAffine,
+        &ExtractedVelloText2d,
+    )>,
+    #[cfg(feature = "text")] view_ui_text: Query<(
+        &DrawView,
+        &PreparedAffine,
+        &ExtractedUiVelloText,
+    )>,
+    #[cfg(feature = "svg")] view_world_svgs: Query<(
+        &DrawView,
+        &PreparedAffine,
+        &ExtractedVelloSvg2d,
+    )>,
+    #[cfg(feature = "svg")] view_ui_svgs: Query<(&DrawView, &PreparedAffine, &ExtractedUiVelloSvg)>,
     #[cfg(feature = "lottie")] view_world_lotties: Query<(
+        &DrawView,
         &PreparedAffine,
         &ExtractedVelloLottie2d,
     )>,
-    #[cfg(feature = "lottie")] view_ui_lotties: Query<(&PreparedAffine, &ExtractedUiVelloLottie)>,
-    mut final_render_queue: ResMut<VelloRenderQueue>,
-    frame_data: ResMut<VelloEntityCountData>,
+    #[cfg(feature = "lottie")] view_ui_lotties: Query<(
+        &DrawView,
+        &PreparedAffine,
+        &ExtractedUiVelloLottie,
+    )>,
+    mut queues: ResMut<VelloViewQueues>,
 ) {
-    let mut n_world_items: usize = 0;
-    let mut n_ui_items: usize = 0;
-
+    queues.clear();
     // Scenes
-    n_world_items += frame_data.n_world_scenes as usize;
-    n_ui_items += frame_data.n_ui_scenes as usize;
-    // Text
-    #[cfg(feature = "text")]
-    {
-        n_world_items += frame_data.n_world_texts as usize;
-        n_ui_items += frame_data.n_ui_texts as usize;
-    }
-    // Svg
-    #[cfg(feature = "svg")]
-    {
-        n_world_items += frame_data.n_world_svgs as usize;
-        n_ui_items += frame_data.n_ui_svgs as usize;
-    }
-    // Lottie
-    #[cfg(feature = "lottie")]
-    {
-        n_world_items += frame_data.n_world_lotties as usize;
-        n_ui_items += frame_data.n_ui_lotties as usize;
-    }
-
-    // Reserve space for the render queues to avoid reallocations
-    let mut world_render_queue: Vec<(f32, VelloWorldRenderItem)> =
-        Vec::with_capacity(n_world_items);
-    let mut ui_render_queue: Vec<(u32, VelloUiRenderItem)> = Vec::with_capacity(n_world_items);
-
-    // Scenes
-    for (&affine, scene) in view_world_scenes.iter() {
-        world_render_queue.push((
+    for (view, &affine, scene) in view_world_scenes.iter() {
+        queues.entry(view.0).or_default().world.push((
             scene.transform.translation().z,
             VelloWorldRenderItem::Scene {
                 affine: *affine,
@@ -156,8 +144,8 @@ pub fn sort_render_items(
             },
         ));
     }
-    for (&affine, scene) in view_ui_scenes.iter() {
-        ui_render_queue.push((
+    for (view, &affine, scene) in view_ui_scenes.iter() {
+        queues.entry(view.0).or_default().ui.push((
             scene.ui_stack_index,
             VelloUiRenderItem::Scene {
                 affine: *affine,
@@ -169,8 +157,8 @@ pub fn sort_render_items(
 
     #[cfg(feature = "svg")]
     {
-        for (&affine, svg) in view_world_svgs.iter() {
-            world_render_queue.push((
+        for (view, &affine, svg) in view_world_svgs.iter() {
+            queues.entry(view.0).or_default().world.push((
                 svg.transform.translation().z,
                 VelloWorldRenderItem::Svg {
                     affine: *affine,
@@ -178,8 +166,8 @@ pub fn sort_render_items(
                 },
             ));
         }
-        for (&affine, svg) in view_ui_svgs.iter() {
-            ui_render_queue.push((
+        for (view, &affine, svg) in view_ui_svgs.iter() {
+            queues.entry(view.0).or_default().ui.push((
                 svg.ui_stack_index,
                 VelloUiRenderItem::Svg {
                     affine: *affine,
@@ -192,8 +180,8 @@ pub fn sort_render_items(
 
     #[cfg(feature = "lottie")]
     {
-        for (&affine, lottie) in view_world_lotties.iter() {
-            world_render_queue.push((
+        for (view, &affine, lottie) in view_world_lotties.iter() {
+            queues.entry(view.0).or_default().world.push((
                 lottie.transform.translation().z,
                 VelloWorldRenderItem::Lottie {
                     affine: *affine,
@@ -201,8 +189,8 @@ pub fn sort_render_items(
                 },
             ));
         }
-        for (&affine, lottie) in view_ui_lotties.iter() {
-            ui_render_queue.push((
+        for (view, &affine, lottie) in view_ui_lotties.iter() {
+            queues.entry(view.0).or_default().ui.push((
                 lottie.ui_stack_index,
                 VelloUiRenderItem::Lottie {
                     affine: *affine,
@@ -215,8 +203,8 @@ pub fn sort_render_items(
 
     #[cfg(feature = "text")]
     {
-        for (&affine, text) in view_world_text.iter() {
-            world_render_queue.push((
+        for (view, &affine, text) in view_world_text.iter() {
+            queues.entry(view.0).or_default().world.push((
                 text.transform.translation().z,
                 VelloWorldRenderItem::Text {
                     affine: *affine,
@@ -224,8 +212,8 @@ pub fn sort_render_items(
                 },
             ));
         }
-        for (&affine, text) in view_ui_text.iter() {
-            ui_render_queue.push((
+        for (view, &affine, text) in view_ui_text.iter() {
+            queues.entry(view.0).or_default().ui.push((
                 text.ui_stack_index,
                 VelloUiRenderItem::Text {
                     affine: *affine,
@@ -236,34 +224,10 @@ pub fn sort_render_items(
         }
     }
 
-    // Sort by render mode with screen space on top, then by z-index
-    world_render_queue.sort_unstable_by(|(a_z_index, _), (b_z_index, _)| {
-        a_z_index
-            .partial_cmp(b_z_index)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    // Stable sort preserves insertion order for same-stack-index items,
-    // preventing scene/text render order from flipping between frames.
-    ui_render_queue.sort_by(|(a_stack_index, _), (b_stack_index, _)| {
-        a_stack_index
-            .partial_cmp(b_stack_index)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-
-    // Render queue is drained on render
-    final_render_queue.world.clear();
-    // Reserve space for the final render queue to avoid reallocations
-    final_render_queue.world.reserve(n_world_items);
-    final_render_queue
-        .world
-        .extend(world_render_queue.into_iter().map(|(_, r)| r));
-
-    // Same thing for UI
-    final_render_queue.ui.clear();
-    final_render_queue.ui.reserve(n_ui_items);
-    final_render_queue
-        .ui
-        .extend(ui_render_queue.into_iter().map(|(_, r)| r));
+    for queue in queues.values_mut() {
+        queue.world.sort_by(|a, b| a.0.total_cmp(&b.0));
+        queue.ui.sort_by_key(|(index, _)| *index);
+    }
 }
 
 /// Transforms all the vectors extracted from the game world and places them in
@@ -279,7 +243,8 @@ pub fn render_frame(
     renderer: Res<VelloRenderer>,
     #[cfg(feature = "lottie")] mut velato_renderer: ResMut<super::VelatoRenderer>,
     render_settings: Res<VelloRenderSettings>,
-    render_queue: Res<VelloRenderQueue>,
+    views: Query<Entity, (With<VelloView>, With<bevy::render::camera::ExtractedCamera>)>,
+    queues: Res<VelloViewQueues>,
     mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
     let VelloRenderTarget(render_target_image) = *render_target;
@@ -288,10 +253,13 @@ pub fn render_frame(
         return;
     };
 
+    let Ok(view) = views.single() else { return };
+    let empty = super::VelloRenderQueue::default();
+    let render_queue = queues.get(&view).unwrap_or(&empty);
     let mut scene_buffer = Scene::new();
 
     // World Renderables
-    for render_item in render_queue.world.iter() {
+    for (_, render_item) in render_queue.world.iter() {
         match render_item {
             VelloWorldRenderItem::Scene {
                 affine,
@@ -389,7 +357,7 @@ pub fn render_frame(
     }
 
     // Ui Renderables
-    for render_item in render_queue.ui.iter() {
+    for (_, render_item) in render_queue.ui.iter() {
         // Skip fully transparent items before pushing any layers, so that
         // clip push/pop balance is never a concern for early returns.
         let skip = match render_item {
