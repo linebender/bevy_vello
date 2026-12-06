@@ -29,6 +29,8 @@ pub enum VelloImageError {
         "expected a sampleable, single-layer, single-sample 2D RGBA8 or BGRA8 image in the render world"
     )]
     UnsupportedImage,
+    #[error("image dimensions {width}×{height} exceed Vello’s 8192-pixel atlas limit")]
+    TooLarge { width: u32, height: u32 },
 }
 
 impl VelloImages {
@@ -46,6 +48,10 @@ impl VelloImages {
             return Err(VelloImageError::UnsupportedImage);
         }
         let (width, height) = (image.width(), image.height());
+        // Vello 0.10's image atlas cannot grow beyond 8192 pixels per axis.
+        if width.max(height) > 8192 {
+            return Err(VelloImageError::TooLarge { width, height });
+        }
         if let Some(brush) = self.0.get(&handle.id())
             && (brush.width, brush.height) == (width, height)
         {
@@ -273,6 +279,23 @@ mod tests {
         let resized = images.register(&handle, &assets).unwrap();
         assert_eq!((resized.width, resized.height), (2, 2));
         assert_ne!(first.data.id(), resized.data.id());
+    }
+
+    #[test]
+    fn reject_images_wider_or_taller_than_the_atlas() {
+        let mut assets = Assets::default();
+        for (width, height) in [(8193, 1), (1, 8193)] {
+            let handle = assets.add(Image::new_target_texture(
+                width,
+                height,
+                TextureFormat::Rgba8Unorm,
+                None,
+            ));
+            assert!(matches!(
+                VelloImages::default().register(&handle, &assets),
+                Err(VelloImageError::TooLarge { .. })
+            ));
+        }
     }
 
     #[test]
