@@ -14,6 +14,11 @@ pub struct SvgIntegrationPlugin;
 
 impl Plugin for SvgIntegrationPlugin {
     fn build(&self, app: &mut App) {
+        app.add_systems(
+            PostUpdate,
+            crate::render::extract::include_unculled::<VelloSvg2d>
+                .after(bevy::camera::visibility::VisibilitySystems::CheckVisibility),
+        );
         #[cfg(feature = "picking")]
         app.add_plugins(crate::picking::WorldPickingPlugin::<VelloSvg2d>::default());
 

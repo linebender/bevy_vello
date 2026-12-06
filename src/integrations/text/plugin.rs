@@ -11,6 +11,11 @@ pub struct VelloTextIntegrationPlugin;
 
 impl Plugin for VelloTextIntegrationPlugin {
     fn build(&self, app: &mut App) {
+        app.add_systems(
+            PostUpdate,
+            crate::render::extract::include_unculled::<VelloText2d>
+                .after(bevy::camera::visibility::VisibilitySystems::CheckVisibility),
+        );
         #[cfg(feature = "picking")]
         app.add_plugins(crate::picking::WorldPickingPlugin::<VelloText2d>::default());
 
