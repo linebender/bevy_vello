@@ -14,7 +14,7 @@ use bevy_vello::prelude::*;
 #[derive(Component)]
 pub(super) struct Panel;
 
-pub(super) fn setup(world: &mut World) {
+pub(super) fn setup(world: &mut World, camera: Entity) {
     let mut images = world.resource_mut::<Assets<Image>>();
     let static_image = images.add(Image::new(
         Extent3d {
@@ -41,10 +41,9 @@ pub(super) fn setup(world: &mut World) {
         )
     });
     // Keep the static asset alive for the lifetime of this fixture.
-    world.insert_resource(StaticImage {
+    world.insert_resource(FixtureImages {
         _handle: static_image,
         producer: target.clone(),
-        brush: pixels,
     });
     world.spawn((
         VelloView,
@@ -81,13 +80,41 @@ pub(super) fn setup(world: &mut World) {
         kurbo::Affine::scale(2.).then_translate((-64., -32.).into()),
     );
     world.spawn((consumer, Panel));
+
+    // Sample the same static image across frames, separate from the live brush.
+    let brush = peniko::ImageBrush::from(pixels).with_quality(peniko::ImageQuality::Low);
+    let mut hud = UiVelloScene::new();
+    hud.draw_image(
+        &brush,
+        kurbo::Affine::scale(16.).then_translate((0., 12.).into()),
+    );
+    // A native brush must also survive the preceding solid-only pass.
+    let marker = peniko::ImageData {
+        data: vec![255; 4].into(),
+        width: 1,
+        height: 1,
+        format: peniko::ImageFormat::Rgba8,
+        alpha_type: peniko::ImageAlphaType::Alpha,
+    };
+    hud.draw_image(&marker, kurbo::Affine::scale_non_uniform(20., 4.));
+    world.spawn((
+        hud,
+        UiTargetCamera(camera),
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(12),
+            top: px(12),
+            width: px(32),
+            height: px(28),
+            ..default()
+        },
+    ));
 }
 
 #[derive(Resource)]
-pub(super) struct StaticImage {
+pub(super) struct FixtureImages {
     _handle: Handle<Image>,
     pub(super) producer: Handle<Image>,
-    brush: peniko::ImageData,
 }
 
 pub(super) fn flip_panels(
@@ -108,36 +135,4 @@ pub(super) fn flip_panels(
         let scale = if offscreen { 1.0 } else { zoom };
         panel.scale = Vec3::new(if *mirrored { -scale } else { scale }, scale, 1.0);
     }
-}
-
-pub(super) fn spawn_hud(commands: &mut Commands, camera: Entity, source: &StaticImage) {
-    // Sample the same static image across frames, separate from the live brush.
-    let brush =
-        peniko::ImageBrush::from(source.brush.clone()).with_quality(peniko::ImageQuality::Low);
-    let mut hud = UiVelloScene::new();
-    hud.draw_image(
-        &brush,
-        kurbo::Affine::scale(16.).then_translate((0., 12.).into()),
-    );
-    // A native brush must also survive the preceding solid-only pass.
-    let marker = peniko::ImageData {
-        data: vec![255; 4].into(),
-        width: 1,
-        height: 1,
-        format: peniko::ImageFormat::Rgba8,
-        alpha_type: peniko::ImageAlphaType::Alpha,
-    };
-    hud.draw_image(&marker, kurbo::Affine::scale_non_uniform(20., 4.));
-    commands.spawn((
-        hud,
-        UiTargetCamera(camera),
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(12),
-            top: px(12),
-            width: px(32),
-            height: px(28),
-            ..default()
-        },
-    ));
 }

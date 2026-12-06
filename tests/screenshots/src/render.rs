@@ -11,10 +11,11 @@ use bevy::{
     prelude::*,
     render::{
         RenderApp,
+        sync_world::MainEntity,
         view::screenshot::{Screenshot, ScreenshotCaptured},
     },
 };
-use bevy_vello::{VelloPlugin, prelude::*, vello::wgpu::TextureFormat};
+use bevy_vello::{VelloPlugin, prelude::*, render::VelloViewRendered, vello::wgpu::TextureFormat};
 
 use super::Case;
 
@@ -48,24 +49,18 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     ));
 
     let world = app.world_mut();
-    let asset = spawn_case(world, case);
+    let camera = world.spawn_empty().id();
+    let asset = spawn_case(world, case, camera);
     let server = world.resource::<AssetServer>().clone();
     let image = Image::new_target_texture(256, 256, TextureFormat::Rgba8UnormSrgb, None);
     let target = world.resource_mut::<Assets<Image>>().add(image);
     let camera_target = target.clone();
     app.add_systems(
         Update,
-        (move |mut commands: Commands, source: Option<Res<super::camera_image::StaticImage>>| {
-            let camera = commands
-                .spawn((
-                    Camera2d,
-                    VelloView,
-                    RenderTarget::Image(camera_target.clone().into()),
-                ))
-                .id();
-            if let Some(source) = source {
-                super::camera_image::spawn_hud(&mut commands, camera, &source);
-            }
+        (move |mut commands: Commands| {
+            commands
+                .entity(camera)
+                .insert((VelloView, RenderTarget::Image(camera_target.clone().into())));
         })
         .run_if(
             (move || asset.is_none_or(|id| server.is_loaded_with_dependencies(id)))
@@ -73,21 +68,22 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
         ),
     );
 
-    // The render world signals after the camera has submitted its first frame.
+    // The render world signals after the display camera records its first composite pass.
     let rendered = Arc::new(AtomicBool::new(false));
     let signal = rendered.clone();
-    let capture_target = target.id();
-    app.sub_app_mut(RenderApp).add_observer(move |event: On<bevy_vello::render::VelloViewRendered>, cameras: Query<&bevy::render::camera::ExtractedCamera>| {
-        if let Ok(camera) = cameras.get(event.0) && matches!(&camera.target,Some(bevy::camera::NormalizedRenderTarget::Image(image)) if image.handle.id()==capture_target) {
-            signal.store(true, Ordering::Relaxed);
-        }
-    });
+    app.sub_app_mut(RenderApp).add_observer(
+        move |event: On<VelloViewRendered>, views: Query<&MainEntity>| {
+            if views.get(event.0).is_ok_and(|view| view.id() == camera) {
+                signal.store(true, Ordering::Relaxed);
+            }
+        },
+    );
     if case == Case::CameraImage {
         app.add_systems(Update, super::camera_image::flip_panels);
     }
     app.add_systems(
         Update,
-        (move |mut commands: Commands, source: Option<Res<super::camera_image::StaticImage>>| {
+        (move |mut commands: Commands, source: Option<Res<super::camera_image::FixtureImages>>| {
             if let Some(source) = source {
                 // Redirect the producer into Bevy's screenshot attachment on the capture frame.
                 commands.spawn(Screenshot::image(source.producer.clone()));
@@ -116,11 +112,15 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     app.run()
 }
 
-fn spawn_case(world: &mut World, case: Case) -> Option<bevy::asset::UntypedAssetId> {
+fn spawn_case(
+    world: &mut World,
+    case: Case,
+    camera: Entity,
+) -> Option<bevy::asset::UntypedAssetId> {
     let server = world.resource::<AssetServer>().clone();
     match case {
         Case::CameraImage => {
-            super::camera_image::setup(world);
+            super::camera_image::setup(world, camera);
             None
         }
         Case::TextDefault | Case::TextCustom | Case::TextStyled => {
