@@ -1,7 +1,7 @@
 //! Use Bevy image assets as brushes in Vello scenes.
 use bevy::{
-    asset::RenderAssetUsages,
-    camera::{CameraOutputMode, NormalizedRenderTarget},
+    asset::{RenderAssetUsages, load_internal_asset, uuid_handle},
+    camera::{CameraOutputMode, CompositingSpace, NormalizedRenderTarget},
     core_pipeline::{
         blit::{BlitPipeline, BlitPipelineKey},
         schedule::{Core2d, Core3d},
@@ -17,6 +17,7 @@ use bevy::{
         render_resource::*,
         renderer::{CurrentView, PendingCommandBuffers, RenderContext, RenderDevice, RenderQueue},
         texture::GpuImage,
+        view::ViewTarget,
     },
 };
 use vello::peniko::{ImageAlphaType, ImageData, ImageFormat};
@@ -41,10 +42,11 @@ pub enum VelloImageError {
 
 impl VelloImages {
     /// Return a brush for `Scene::draw_image`. Keep the source handle alive while drawing.
-    /// Colors may be linear or sRGB and alpha must be straight. The brush follows pixel
+    /// Static images may be linear or sRGB and must use straight alpha. The brush follows pixel
     /// updates. Register again and rebuild the scene if the image dimensions change.
     /// For animated inputs, use the image as a Bevy camera target and give that
-    /// camera a lower order than every Vello camera drawing the brush.
+    /// camera a lower order than every Vello camera drawing the brush. Camera output
+    /// uses the associated alpha produced by Bevy’s normal compositing.
     pub fn register(
         &mut self,
         handle: &Handle<Image>,
@@ -98,9 +100,17 @@ fn supported(desc: &TextureDescriptor<'_>) -> bool {
         && desc.usage.contains(TextureUsages::TEXTURE_BINDING)
 }
 
+const CAMERA_SHADER: Handle<Shader> = uuid_handle!("de402f05-ed1e-4a87-a428-5bcc6fd68cf3");
+
 pub(super) struct VelloImagesPlugin;
 impl Plugin for VelloImagesPlugin {
     fn build(&self, app: &mut App) {
+        load_internal_asset!(
+            app,
+            CAMERA_SHADER,
+            "../../shaders/vello_camera_image.wgsl",
+            Shader::from_wgsl
+        );
         app.init_resource::<VelloImages>()
             .add_plugins(ExtractResourcePlugin::<VelloImages>::default())
             .add_systems(PostUpdate, forget_removed);
@@ -138,13 +148,18 @@ struct ImageCache(HashMap<AssetId<Image>, CachedImage>);
 struct CachedImage {
     brush: ImageData,
     source: TextureId,
-    pipeline: CachedRenderPipelineId,
+    source_view: TextureViewId,
     binding: BindGroup,
     output: TextureView,
 }
 
 impl CachedImage {
-    fn convert(&self, encoder: &mut CommandEncoder, pipeline: &RenderPipeline) {
+    fn convert(
+        &self,
+        encoder: &mut CommandEncoder,
+        pipeline: &RenderPipeline,
+        binding: &BindGroup,
+    ) {
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("convert Bevy image for Vello"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -159,7 +174,7 @@ impl CachedImage {
             ..default()
         });
         pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &self.binding, &[]);
+        pass.set_bind_group(0, binding, &[]);
         pass.draw(0..3, 0..1);
     }
 }
@@ -196,9 +211,9 @@ fn prepare_images(
                 .0
                 .get(id)
                 .is_some_and(|brush| brush.data.id() == entry.brush.data.id())
-            && images
-                .get(*id)
-                .is_some_and(|img| img.texture.id() == entry.source);
+            && images.get(*id).is_some_and(|img| {
+                img.texture.id() == entry.source && img.texture_view.id() == entry.source_view
+            });
         if !keep {
             vello.override_image(&entry.brush, None);
         }
@@ -255,7 +270,7 @@ fn prepare_images(
             CachedImage {
                 brush: brush.clone(),
                 source: image.texture.id(),
-                pipeline: pipeline_id,
+                source_view: image.texture_view.id(),
                 binding,
                 output,
             }
@@ -263,6 +278,7 @@ fn prepare_images(
         entry.convert(
             encoder.get_or_insert_with(|| device.create_command_encoder(&default())),
             pipeline,
+            &entry.binding,
         );
         vello.mark_override_image_dirty(brush);
     }
@@ -277,16 +293,19 @@ fn prepare_images(
 #[derive(Default, Resource)]
 struct PendingImageWrite(bool);
 
+#[allow(clippy::too_many_arguments)]
 fn update_camera_image(
     current: Res<CurrentView>,
-    cameras: Query<&ExtractedCamera>,
+    cameras: Query<(&ExtractedCamera, &ViewTarget)>,
+    blit: Res<BlitPipeline>,
+    mut conversions: Local<HashMap<CompositingSpace, CachedRenderPipelineId>>,
     cache: Res<ImageCache>,
     pipelines: Res<PipelineCache>,
     renderer: Res<VelloRenderer>,
     mut pending: ResMut<PendingImageWrite>,
     mut ctx: RenderContext,
 ) {
-    let Ok(camera) = cameras.get(current.0) else {
+    let Ok((camera, view_target)) = cameras.get(current.0) else {
         return;
     };
     let Some(NormalizedRenderTarget::Image(target)) = &camera.target else {
@@ -298,10 +317,34 @@ fn update_camera_image(
     let Some(image) = cache.0.get(&target.handle.id()) else {
         return;
     };
-    let Some(pipeline) = pipelines.get_render_pipeline(image.pipeline) else {
+    // Screenshot capture temporarily replaces the output attachment.
+    let Some(output) = view_target.out_texture() else {
         return;
     };
-    image.convert(ctx.command_encoder(), pipeline);
+    let space = camera.compositing_space.unwrap_or(CompositingSpace::Linear);
+    let pipeline = *conversions.entry(space).or_insert_with(|| {
+        let mut descriptor = blit.specialize(conversion_key());
+        let fragment = descriptor.fragment.as_mut().unwrap();
+        fragment.shader = CAMERA_SHADER;
+        fragment.entry_point = Some("fragment".into());
+        match space {
+            CompositingSpace::Srgb => fragment.shader_defs.push("CAMERA_SRGB".into()),
+            CompositingSpace::Oklab => fragment.shader_defs.push("CAMERA_OKLAB".into()),
+            CompositingSpace::Linear => {}
+        }
+        pipelines.queue_render_pipeline(descriptor)
+    });
+    let Some(pipeline) = pipelines.get_render_pipeline(pipeline) else {
+        return;
+    };
+    let redirected;
+    let binding = if image.source_view == output.id() {
+        &image.binding
+    } else {
+        redirected = blit.create_bind_group(ctx.render_device(), output, &pipelines);
+        &redirected
+    };
+    image.convert(ctx.command_encoder(), pipeline, binding);
     renderer
         .lock()
         .unwrap()

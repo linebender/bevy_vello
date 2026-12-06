@@ -2,7 +2,10 @@
 //! only if the consumer samples the current frame of the producer.
 use bevy::{
     asset::RenderAssetUsages,
-    camera::{RenderTarget, visibility::RenderLayers},
+    camera::{
+        CompositingSpace, Hdr, RenderTarget,
+        visibility::{NoCpuCulling, RenderLayers},
+    },
     prelude::*,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
@@ -40,13 +43,16 @@ pub(super) fn setup(world: &mut World) {
     // Keep the static asset alive for the lifetime of this fixture.
     world.insert_resource(StaticImage {
         _handle: static_image,
+        producer: target.clone(),
         brush: pixels,
     });
     world.spawn((
         VelloView,
+        Hdr,
+        CompositingSpace::Oklab,
         Camera {
             order: -1,
-            clear_color: ClearColorConfig::Custom(Color::BLACK),
+            clear_color: ClearColorConfig::Custom(Color::NONE),
             ..default()
         },
         RenderTarget::Image(target.into()),
@@ -57,7 +63,7 @@ pub(super) fn setup(world: &mut World) {
     producer.fill(
         peniko::Fill::NonZero,
         kurbo::Affine::IDENTITY,
-        peniko::Color::from_rgb8(240, 112, 32),
+        peniko::Color::from_rgba8(255, 255, 255, 128),
         None,
         &kurbo::Rect::new(-32., -16., 0., 16.),
     );
@@ -68,7 +74,7 @@ pub(super) fn setup(world: &mut World) {
         None,
         &kurbo::Rect::new(0., -16., 32., 16.),
     );
-    world.spawn((producer, Panel, RenderLayers::layer(1)));
+    world.spawn((producer, Panel, NoCpuCulling, RenderLayers::layer(1)));
     let mut consumer = VelloScene2d::new();
     consumer.draw_image(
         &live,
@@ -80,6 +86,7 @@ pub(super) fn setup(world: &mut World) {
 #[derive(Resource)]
 pub(super) struct StaticImage {
     _handle: Handle<Image>,
+    pub(super) producer: Handle<Image>,
     brush: peniko::ImageData,
 }
 
@@ -112,13 +119,15 @@ pub(super) fn spawn_hud(commands: &mut Commands, camera: Entity, source: &Static
         &brush,
         kurbo::Affine::scale(16.).then_translate((0., 12.).into()),
     );
-    hud.fill(
-        peniko::Fill::NonZero,
-        kurbo::Affine::IDENTITY,
-        peniko::Color::WHITE,
-        None,
-        &kurbo::Rect::new(0., 0., 20., 4.),
-    );
+    // A native brush must also survive the preceding solid-only pass.
+    let marker = peniko::ImageData {
+        data: vec![255; 4].into(),
+        width: 1,
+        height: 1,
+        format: peniko::ImageFormat::Rgba8,
+        alpha_type: peniko::ImageAlphaType::Alpha,
+    };
+    hud.draw_image(&marker, kurbo::Affine::scale_non_uniform(20., 4.));
     commands.spawn((
         hud,
         UiTargetCamera(camera),

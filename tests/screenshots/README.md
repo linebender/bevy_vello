@@ -14,7 +14,7 @@ cargo run -p screenshots -- --all --export-dir target/screenshots
 cargo run -p screenshots -- scene --export-dir target/screenshots
 ```
 
-The `camera-image` case draws a static BGRA image in the HUD and samples a solid-color offscreen camera in the world. Both panels flip every frame and the display camera zooms. The captured image stays fixed when camera order, UI routing, and image updates are correct.
+The `camera-image` case captures both cameras in one frame. The producer and consumer flip together each frame. Their transforms cancel when the live texture is current. The reference also covers a translucent Oklab layer, uncullable geometry, and native and Bevy image brushes in the HUD.
 
 ## Troubleshooting
 

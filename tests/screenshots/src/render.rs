@@ -87,7 +87,11 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     }
     app.add_systems(
         Update,
-        (move |mut commands: Commands| {
+        (move |mut commands: Commands, source: Option<Res<super::camera_image::StaticImage>>| {
+            if let Some(source) = source {
+                // Redirect the producer into Bevy's screenshot attachment on the capture frame.
+                commands.spawn(Screenshot::image(source.producer.clone()));
+            }
             let path = output.clone();
             commands.spawn(Screenshot::image(target.clone())).observe(
                 move |capture: On<ScreenshotCaptured>, mut exit: MessageWriter<AppExit>| {
