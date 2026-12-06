@@ -57,7 +57,7 @@ impl Plugin for SvgIntegrationPlugin {
             )
             .add_systems(
                 Render,
-                (render::prepare_asset_affines).in_set(RenderSystems::Prepare),
+                (render::prepare_asset_affines).in_set(RenderSystems::PrepareResources),
             );
     }
 }

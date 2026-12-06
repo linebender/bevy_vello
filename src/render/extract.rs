@@ -1,5 +1,5 @@
 use bevy::camera::visibility::{NoCpuCulling, RenderLayers, VisibleEntities};
-use bevy::{prelude::*, render::extract_component::ExtractComponent};
+use bevy::prelude::*;
 
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone)]
 pub enum VelloExtractStep {
@@ -8,10 +8,6 @@ pub enum VelloExtractStep {
     // Measure frame
     RunDiagnostics,
 }
-
-/// A screenspace render target. We use a resizable fullscreen quad.
-#[derive(Component, Default, Clone, ExtractComponent)]
-pub struct VelloRenderTarget(pub Handle<Image>);
 
 /// Render-world view for which this item was extracted.
 #[derive(Component)]

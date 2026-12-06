@@ -1,28 +1,14 @@
+#[cfg(feature = "text")]
+use bevy::render::render_asset::RenderAssets;
 use bevy::{
-    asset::RenderAssetUsages,
-    camera::visibility::NoFrustumCulling,
-    image::ToExtents,
-    mesh::Indices,
     prelude::*,
-    render::{
-        render_asset::RenderAssets,
-        render_resource::{
-            Extent3d, PrimitiveTopology, TextureDescriptor, TextureDimension, TextureFormat,
-            TextureUsages,
-        },
-        renderer::{RenderDevice, RenderQueue},
-        texture::GpuImage,
-    },
-    sprite_render::MeshMaterial2d,
-    window::PrimaryWindow,
+    render::renderer::{CurrentView, RenderDevice, RenderQueue},
 };
 use vello::{RenderParams, Scene};
 
 use super::{
-    VelloCanvasMaterial, VelloCanvasSettings, VelloFrameProfileData, VelloRenderSettings,
-    VelloRenderer, VelloViewQueues, VelloWorldRenderItem,
-    extract::{DrawView, VelloRenderTarget},
-    prepare::PreparedAffine,
+    VelloFrameProfileData, VelloRenderSettings, VelloRenderer, VelloViewQueues,
+    VelloWorldRenderItem, extract::DrawView, prepare::PreparedAffine,
 };
 #[cfg(feature = "lottie")]
 use crate::integrations::lottie::render::{ExtractedUiVelloLottie, ExtractedVelloLottie2d};
@@ -72,35 +58,6 @@ pub(crate) fn to_kurbo_clip(clip: Option<Rect>) -> Option<vello::kurbo::Rect> {
     })
 }
 
-pub fn setup_image(images: &mut Assets<Image>, width: u32, height: u32) -> Handle<Image> {
-    let size = Extent3d {
-        width,
-        height,
-        ..default()
-    };
-
-    // This is the texture that will be rendered to.
-    let mut image = Image {
-        texture_descriptor: TextureDescriptor {
-            label: None,
-            size,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            mip_level_count: 1,
-            sample_count: 1,
-            usage: TextureUsages::TEXTURE_BINDING
-                | TextureUsages::COPY_DST
-                | TextureUsages::STORAGE_BINDING,
-            view_formats: &[],
-        },
-        ..default()
-    };
-
-    // fill image.data with zeroes
-    image.resize(size);
-    images.add(image)
-}
-
 #[allow(clippy::too_many_arguments, reason = "Many features gates")]
 pub fn sort_render_items(
     view_world_scenes: Query<(&DrawView, &PreparedAffine, &ExtractedVelloScene2d)>,
@@ -132,7 +89,9 @@ pub fn sort_render_items(
         &ExtractedUiVelloLottie,
     )>,
     mut queues: ResMut<VelloViewQueues>,
+    mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
+    *frame_profile = default();
     queues.clear();
     // Scenes
     for (view, &affine, scene) in view_world_scenes.iter() {
@@ -234,34 +193,24 @@ pub fn sort_render_items(
 /// a scene, and renders the scene to a texture with WGPU
 #[allow(clippy::complexity)]
 pub fn render_frame(
-    render_target: Single<&VelloRenderTarget>,
+    current: Res<CurrentView>,
     mut last_images: Local<bevy::platform::collections::HashSet<u64>>,
+    canvases: Query<&super::composite::ViewCanvas, With<VelloView>>,
     #[cfg(feature = "text")] font_render_assets: Res<RenderAssets<VelloFont>>,
-    gpu_images: Res<RenderAssets<GpuImage>>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     renderer: Res<VelloRenderer>,
     #[cfg(feature = "lottie")] mut velato_renderer: ResMut<super::VelatoRenderer>,
     render_settings: Res<VelloRenderSettings>,
-    views: Query<(Entity, &bevy::render::camera::ExtractedCamera), With<VelloView>>,
     queues: Res<VelloViewQueues>,
     mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
-    let VelloRenderTarget(render_target_image) = *render_target;
-    let Some(gpu_image) = gpu_images.get(render_target_image) else {
-        // The target can be extracted before its GPU image has been prepared.
+    let Ok(canvas) = canvases.get(current.0) else {
         return;
     };
-
-    // The shared canvas uses the last camera until per-view compositing is installed.
-    let Some((view, _)) = views
-        .iter()
-        .max_by_key(|(entity, camera)| (camera.order, *entity))
-    else {
+    let Some(render_queue) = queues.get(&current.0) else {
         return;
     };
-    let empty = super::VelloRenderQueue::default();
-    let render_queue = queues.get(&view).unwrap_or(&empty);
     let mut scene_buffer = Scene::new();
 
     // World Renderables
@@ -499,14 +448,14 @@ pub fn render_frame(
         }
     }
 
-    frame_profile.n_paths = scene_buffer.encoding().n_paths;
-    frame_profile.n_path_segs = scene_buffer.encoding().n_path_segments;
-    frame_profile.n_clips = scene_buffer.encoding().n_clips;
-    frame_profile.n_open_clips = scene_buffer.encoding().n_open_clips;
+    frame_profile.n_paths += scene_buffer.encoding().n_paths;
+    frame_profile.n_path_segs += scene_buffer.encoding().n_path_segments;
+    frame_profile.n_clips += scene_buffer.encoding().n_clips;
+    frame_profile.n_open_clips += scene_buffer.encoding().n_open_clips;
     #[cfg(feature = "text")]
     {
-        frame_profile.n_glyphs = scene_buffer.encoding().resources.glyphs.len() as u32;
-        frame_profile.n_glyph_runs = scene_buffer.encoding().resources.glyph_runs.len() as u32;
+        frame_profile.n_glyphs += scene_buffer.encoding().resources.glyphs.len() as u32;
+        frame_profile.n_glyph_runs += scene_buffer.encoding().resources.glyph_runs.len() as u32;
     }
 
     let mut renderer = renderer.lock().unwrap();
@@ -536,129 +485,15 @@ pub fn render_frame(
             device.wgpu_device(),
             &queue,
             &scene_buffer,
-            &gpu_image.texture_view,
+            &canvas.texture_view,
             &RenderParams {
                 base_color: vello::peniko::Color::TRANSPARENT,
-                width: gpu_image.size_2d().x,
-                height: gpu_image.size_2d().y,
+                width: canvas.size.x,
+                height: canvas.size.y,
                 antialiasing_method: render_settings.antialiasing,
             },
         )
         .unwrap();
-}
-
-// Size of the `VelloView` camera's render target (window or image),
-// honoring a viewport override; falls back to the primary window.
-pub fn get_viewport_size(
-    camera_query: Query<&Camera, With<VelloView>>,
-    window: Option<Single<&Window, With<PrimaryWindow>>>,
-) -> (u32, u32) {
-    if let Ok(camera) = camera_query.single()
-        && let Some(size) = camera.physical_viewport_size()
-    {
-        return (size.x, size.y);
-    }
-
-    if let Some(window) = window.as_deref() {
-        (
-            window.resolution.physical_width(),
-            window.resolution.physical_height(),
-        )
-    } else {
-        tracing::error!(
-            "bevy_vello does not see a window, and thus, cannot resize the render target"
-        );
-        (0, 0)
-    }
-}
-
-pub fn resize_rendertargets(
-    mut query: Query<(&mut VelloRenderTarget, &MeshMaterial2d<VelloCanvasMaterial>)>,
-    mut images: ResMut<Assets<Image>>,
-    mut target_materials: ResMut<Assets<VelloCanvasMaterial>>,
-    window: Option<Single<&Window, With<PrimaryWindow>>>,
-    camera_query: Query<&Camera, With<VelloView>>,
-) {
-    let (width, height) = get_viewport_size(camera_query, window);
-
-    let size = Extent3d {
-        width,
-        height,
-        ..default()
-    };
-    if size.width == 0 || size.height == 0 {
-        return;
-    }
-    for (mut target, target_mat_handle) in query.iter_mut() {
-        if let Some(image) = images.get(target.0.id())
-            && image.size().to_extents() == size
-        {
-            continue;
-        }
-
-        let image = setup_image(&mut images, width, height);
-        if let Some(mut mat) = target_materials.get_mut(target_mat_handle.id()) {
-            target.0 = image.clone();
-            mat.texture = image;
-        }
-        tracing::debug!(
-            size = format!(
-                "Resized Vello render image to {:?}",
-                (size.width, size.height)
-            )
-        );
-    }
-}
-
-#[allow(clippy::complexity)]
-pub fn setup_rendertarget(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut images: ResMut<Assets<Image>>,
-    mut custom_materials: ResMut<Assets<VelloCanvasMaterial>>,
-    window: Option<Single<&Window, With<PrimaryWindow>>>,
-    mut render_target_mesh_handle: Local<Option<Handle<Mesh>>>,
-    settings: Res<VelloCanvasSettings>,
-    camera_query: Query<&Camera, With<VelloView>>,
-) {
-    let (width, height) = get_viewport_size(camera_query, window);
-
-    let mesh_handle = render_target_mesh_handle.get_or_insert_with(|| {
-        let mut rendertarget_quad = Mesh::new(
-            PrimitiveTopology::TriangleList,
-            RenderAssetUsages::default(),
-        );
-
-        // Rectangle of the screen
-        let verts = vec![
-            [-1.0, -1.0, 0.0],
-            [1.0, -1.0, 0.0],
-            [1.0, 1.0, 0.0],
-            [-1.0, 1.0, 0.0],
-        ];
-        rendertarget_quad.insert_attribute(Mesh::ATTRIBUTE_POSITION, verts);
-
-        let uv_pos = vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [1.0, 1.0]];
-        rendertarget_quad.insert_attribute(Mesh::ATTRIBUTE_UV_0, uv_pos);
-
-        let indices = vec![0, 1, 2, 0, 2, 3];
-        rendertarget_quad.insert_indices(Indices::U32(indices));
-
-        meshes.add(rendertarget_quad)
-    });
-    let texture_image = setup_image(&mut images, width, height);
-
-    commands
-        .spawn((
-            Name::new("Vello Canvas"),
-            VelloRenderTarget(texture_image.clone()),
-            Mesh2d(mesh_handle.clone()),
-            MeshMaterial2d(custom_materials.add(VelloCanvasMaterial {
-                texture: texture_image,
-            })),
-        ))
-        .insert(NoFrustumCulling)
-        .insert(settings.render_layers.clone());
 }
 
 /// Reinitialize for renderer settings changes.

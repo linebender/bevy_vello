@@ -11,11 +11,7 @@ use bevy::{
     prelude::*,
     render::{
         RenderApp,
-        renderer::{RenderGraph, RenderGraphSystems},
-        view::{
-            ViewTarget,
-            screenshot::{Screenshot, ScreenshotCaptured},
-        },
+        view::screenshot::{Screenshot, ScreenshotCaptured},
     },
 };
 use bevy_vello::{VelloPlugin, prelude::*, vello::wgpu::TextureFormat};
@@ -72,11 +68,10 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
     // The render world signals after the camera has submitted its first frame.
     let rendered = Arc::new(AtomicBool::new(false));
     let signal = rendered.clone();
-    app.sub_app_mut(RenderApp).add_systems(
-        RenderGraph,
-        (move |_: Single<&ViewTarget, With<VelloView>>| signal.store(true, Ordering::Relaxed))
-            .in_set(RenderGraphSystems::Finish),
-    );
+    app.sub_app_mut(RenderApp)
+        .add_observer(move |_: On<bevy_vello::render::VelloViewRendered>| {
+            signal.store(true, Ordering::Relaxed);
+        });
     app.add_systems(
         Update,
         (move |mut commands: Commands| {
