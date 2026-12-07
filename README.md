@@ -6,7 +6,7 @@
 
 [![Linebender Zulip](https://img.shields.io/badge/Linebender-%23vello-blue?logo=Zulip)](https://xi.zulipchat.com/#narrow/channel/197075-vello)
 [![MIT/Apache 2.0](https://img.shields.io/badge/license-MIT%2FApache-blue.svg)](#license)
-[![Vello](https://img.shields.io/badge/vello-v0.7.0-purple.svg)](https://crates.io/crates/vello)
+[![Vello](https://img.shields.io/badge/vello-v0.12.0-purple.svg)](https://crates.io/crates/vello)
 [![Following released Bevy versions](https://img.shields.io/badge/bevy%20tracking-released%20version-lightblue)](https://bevyengine.org/learn/quick-start/plugin-development/#main-branch-tracking)\
 [![Dependency status](https://deps.rs/repo/github/linebender/bevy_vello/status.svg)](https://deps.rs/repo/github/linebender/bevy_vello)
 [![Crates.io](https://img.shields.io/crates/v/bevy_vello.svg)](https://crates.io/crates/bevy_vello)
@@ -27,16 +27,20 @@ cargo run -p <example name>
 
 ## Bevy version support
 
-|bevy|bevy_vello|vello|
-|---|---|---|
-|0.19|0.14,main|0.9|
-|0.18|0.13,main|0.7|
-|0.17|0.11-0.12|0.6|
-|0.16|0.9-0.10|0.5|
-|0.15|0.7-0.8|0.4|
-|0.14|0.5-0.6|0.3|
-|0.13|0.1-0.4|0.2|
-|< 0.13| unsupported | |
+| Bevy | bevy_vello | Vello | vello_svg (SVG) | Velato (Lottie) | Parley (text) |
+| --- | --- | --- | --- | --- | --- |
+| 0.20 | `main` | 0.12 | 0.12 | 0.13 | 0.11 |
+| 0.19 | 0.14 | 0.9 | 0.10 | 0.11 | 0.7 |
+| 0.18 | 0.13 | 0.7 | 0.9 | 0.9 | 0.7 |
+| 0.17 | 0.12 | 0.6 | 0.8 | 0.8 | 0.7 |
+| 0.17 | 0.11 | 0.6 | 0.8 | 0.7 | 0.7 |
+| 0.16 | 0.9–0.10 | 0.5 | 0.7 | 0.6 | 0.4 |
+| 0.15 | 0.8 | 0.4 | 0.6 | 0.5 | 0.3 |
+| 0.15 | 0.7 | 0.4 | 0.6 | 0.5 | — |
+| 0.14 | 0.5–0.6 | 0.2 | 0.3 | 0.3 | — |
+| 0.13 | 0.4.2 | 0.1 | 0.2 | 0.2 | — |
+| 0.13 | 0.1.0–0.4.1 | 0.1 | 0.1 | 0.1 | — |
+| < 0.13 | Unsupported | — | — | — | — |
 
 ## Cargo features
 
