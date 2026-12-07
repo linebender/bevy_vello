@@ -29,7 +29,7 @@ cargo run -p <example name>
 
 | Bevy | bevy_vello | Vello | vello_svg (SVG) | Velato (Lottie) | Parley (text) |
 | --- | --- | --- | --- | --- | --- |
-| 0.20 | `main` (unreleased) | 0.12 | 0.12 | 0.13 | 0.11 |
+| 0.20 | `main` | 0.12 | 0.12 | 0.13 | 0.11 |
 | 0.19 | 0.14 | 0.9 | 0.10 | 0.11 | 0.7 |
 | 0.18 | 0.13 | 0.7 | 0.9 | 0.9 | 0.7 |
 | 0.17 | 0.12 | 0.6 | 0.8 | 0.8 | 0.7 |
