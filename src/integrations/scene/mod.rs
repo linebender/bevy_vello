@@ -16,6 +16,7 @@ use bevy::prelude::*;
 pub struct VelloScene2d(Box<vello::Scene>);
 
 impl VelloScene2d {
+    /// Create an empty Vello scene component for a world-space entity.
     pub fn new() -> Self {
         Self::default()
     }
@@ -36,6 +37,7 @@ impl From<vello::Scene> for VelloScene2d {
 pub struct UiVelloScene(Box<vello::Scene>);
 
 impl UiVelloScene {
+    /// Create an empty Vello scene component for a UI entity.
     pub fn new() -> Self {
         Self::default()
     }

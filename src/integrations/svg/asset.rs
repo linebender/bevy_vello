@@ -4,11 +4,16 @@ use bevy::{prelude::*, reflect::TypePath};
 
 use crate::prelude::*;
 
+/// An SVG asset encoded as a Vello scene with its intrinsic dimensions.
 #[derive(Asset, TypePath, Clone)]
 pub struct VelloSvg {
+    /// The shared Vello drawing commands generated from the SVG.
     pub scene: Arc<vello::Scene>,
+    /// The intrinsic width used for bounds and UI fitting.
     pub width: f32,
+    /// The intrinsic height used for bounds and UI fitting.
     pub height: f32,
+    /// The opacity of the rendered SVG. A value of 1.0 preserves the original opacity.
     pub alpha: f32,
 }
 

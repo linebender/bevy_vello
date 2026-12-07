@@ -3,6 +3,7 @@ use velato::Composition;
 
 /// Extension methods used for debugging.
 pub trait LottieExt {
+    /// Iterate over the unique layer names in the composition in unspecified order.
     fn get_layers(&self) -> impl Iterator<Item = &str>;
 }
 

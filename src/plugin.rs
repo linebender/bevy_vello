@@ -3,6 +3,7 @@ use vello::AaConfig;
 
 use crate::render::{VelloCanvasSettings, VelloRenderPlugin, VelloRenderSettings};
 
+/// Install Vello rendering and the scene and asset integrations enabled by Cargo features.
 #[derive(Clone)]
 pub struct VelloPlugin {
     /// Only composite Vello into cameras intersecting these render layers.

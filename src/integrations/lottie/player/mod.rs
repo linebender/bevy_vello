@@ -43,6 +43,8 @@ impl<A: LottieAssetVariant> Default for LottiePlayer<A> {
 }
 
 impl<A: LottieAssetVariant> LottiePlayer<A> {
+    /// Create a player that queues `initial_state` for entry. Register that state with
+    /// [`Self::with_state`] before the player updates.
     pub fn new(initial_state: &'static str) -> LottiePlayer<A> {
         LottiePlayer::<A> {
             current_state: None,
@@ -54,6 +56,7 @@ impl<A: LottieAssetVariant> LottiePlayer<A> {
         }
     }
 
+    /// Register a state by its ID, replacing any state already registered under that ID.
     pub fn with_state(mut self, state: PlayerState<A>) -> Self {
         self.states.insert(state.id, state);
         self
@@ -121,10 +124,13 @@ impl<A: LottieAssetVariant> LottiePlayer<A> {
         self.stopped = true;
     }
 
+    /// Return whether playback is enabled. Check [`Self::is_stopped`] separately, since
+    /// stopping the player leaves this flag unchanged.
     pub fn is_playing(&self) -> bool {
         self.playing
     }
 
+    /// Return whether the player is stopped, suspending playback and automatic transitions.
     pub fn is_stopped(&self) -> bool {
         self.stopped
     }
@@ -206,21 +212,46 @@ pub enum PlaybackPlayMode {
     Bounce,
 }
 
+/// Conditions that trigger a change to another registered Lottie player state.
 #[derive(Debug, Clone)]
 #[allow(clippy::enum_variant_names)]
 pub enum PlayerTransition {
-    /// Transitions to the given state after a period of seconds.
-    OnAfter { state: &'static str, secs: f32 },
-    /// Transition to the given state after the animation finishes.
-    OnComplete { state: &'static str },
-    /// Transition to the given state when the mouse enters the image bounding box.
-    OnMouseEnter { state: &'static str },
-    /// Transition to the given state when the mouse clicks inside the image bounding box.
-    OnMouseClick { state: &'static str },
-    /// Transition to the given state when the mouse exits the image bounding box.
-    OnMouseLeave { state: &'static str },
-    /// Transition to the given state on first render of this state.
-    OnShow { state: &'static str },
+    /// Transition after the given delay.
+    OnAfter {
+        /// The ID of the destination state.
+        state: &'static str,
+        /// Seconds elapsed since the player first updates this state with a loaded asset.
+        secs: f32,
+    },
+    /// Transition when the playhead reaches the end of its playback range in the configured
+    /// direction and any finite loop count has been met.
+    OnComplete {
+        /// The ID of the destination state.
+        state: &'static str,
+    },
+    /// Transition when Bevy picking reports that the pointer entered the animation bounds.
+    /// Requires the `picking` feature.
+    OnMouseEnter {
+        /// The ID of the destination state.
+        state: &'static str,
+    },
+    /// Transition when Bevy picking reports a click on the animation.
+    /// Requires the `picking` feature.
+    OnMouseClick {
+        /// The ID of the destination state.
+        state: &'static str,
+    },
+    /// Transition when Bevy picking reports that the pointer left the animation bounds.
+    /// Requires the `picking` feature.
+    OnMouseLeave {
+        /// The ID of the destination state.
+        state: &'static str,
+    },
+    /// Transition once playback processing has started for this state with a loaded asset.
+    OnShow {
+        /// The ID of the destination state.
+        state: &'static str,
+    },
 }
 
 /// The playhead for a lottie.
@@ -256,6 +287,7 @@ impl Playhead {
         self.frame = frame;
     }
 
+    /// Create a playhead at the given frame with no elapsed playback or completed loops.
     pub fn new(frame: f64) -> Self {
         Self {
             frame,

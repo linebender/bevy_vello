@@ -7,27 +7,41 @@ use bevy::{
     render::{MainWorld, RenderApp},
 };
 
+/// Diagnostic path for the number of extracted world-space Vello scenes.
 pub const WORLD_SCENE_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_world_scenes");
+/// Diagnostic path for the number of extracted UI Vello scenes.
 pub const UI_SCENE_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_ui_scenes");
+/// Diagnostic path for the number of extracted world-space text entities.
 #[cfg(feature = "text")]
 pub const WORLD_TEXT_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_world_texts");
+/// Diagnostic path for the number of extracted UI text entities.
 #[cfg(feature = "text")]
 pub const UI_TEXT_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_ui_texts");
+/// Diagnostic path for the number of extracted world-space SVG entities.
 #[cfg(feature = "svg")]
 pub const WORLD_SVG_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_world_svgs");
+/// Diagnostic path for the number of extracted UI SVG entities.
 #[cfg(feature = "svg")]
 pub const UI_SVG_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_ui_svgs");
+/// Diagnostic path for the number of extracted world-space Lottie entities.
 #[cfg(feature = "lottie")]
 pub const WORLD_LOTTIE_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_world_lotties");
+/// Diagnostic path for the number of extracted UI Lottie entities.
 #[cfg(feature = "lottie")]
 pub const UI_LOTTIE_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_ui_lotties");
 
+/// Diagnostic path for the number of paths encoded across Vello views in a frame.
 pub const PATH_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_paths");
+/// Diagnostic path for the number of path segments encoded across Vello views in a frame.
 pub const PATH_SEGMENTS_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_path_segments");
+/// Diagnostic path for the number of clip commands encoded across Vello views in a frame.
 pub const CLIPS_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_clips");
+/// Diagnostic path for the number of clips left open in the encoded Vello scenes.
 pub const OPEN_CLIPS_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_open_clips");
+/// Diagnostic path for the number of glyphs encoded across Vello views in a frame.
 #[cfg(feature = "text")]
 pub const GLYPH_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_glyphs");
+/// Diagnostic path for the number of glyph runs encoded across Vello views in a frame.
 #[cfg(feature = "text")]
 pub const GLYPH_RUN_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_glyph_runs");
 
