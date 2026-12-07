@@ -60,8 +60,8 @@ bevy = { workspace = true }
 vello = "0.12.0"
 vello_encoding = "0.12.0"
 thiserror = "2.0.18"
-vello_svg = { git = "https://github.com/linebender/vello_svg", branch = "release/0.12.0", version = "0.12.0", optional = true }
-velato = { git = "https://github.com/linebender/velato", branch = "release/0.13.0", version = "0.13.0", optional = true }
+vello_svg = { version = "0.12.0", optional = true }
+velato = { version = "0.13.0", optional = true }
 tracing = "0.1.44"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

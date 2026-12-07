@@ -667,7 +667,8 @@ dependencies = [
 [[package]]
 name = "bevy_async_task"
 version = "0.14.0"
-source = "git+https://github.com/nuzzles/bevy_async_task?branch=release%2F0.14.0#1739343a5363fba2f4422f24e8bbb792ab6c2df6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7509b4df5491d2b967fa7559b00e399157b3f2b82b97ed8775eedac4038d5a7f"
 dependencies = [
  "async-compat",
  "bevy_ecs",
@@ -6660,7 +6661,8 @@ checksum = "f1bddf1187be692e79c5ffeab891132dfb0f236ed36a43c7ed39f1165ee20191"
 [[package]]
 name = "velato"
 version = "0.13.0"
-source = "git+https://github.com/linebender/velato?branch=release%2F0.13.0#9eb82ff4b6d7204986bc4f1b670f9870899e8e29"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15a2cb2a1b8eddf320da985e9e4831176fe14752e6a1c20ffd33a5406749b2c9"
 dependencies = [
  "kurbo",
  "peniko",
@@ -6745,7 +6747,8 @@ dependencies = [
 [[package]]
 name = "vello_svg"
 version = "0.12.0"
-source = "git+https://github.com/linebender/vello_svg?branch=release%2F0.12.0#265208f8b8cbebbd0ffaacd6c46493d1a7deeadf"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5d42b4d54c0f7e460dc3d8eddf383fd8212cb4bfa4ed7ad606035b7bd042fe9"
 dependencies = [
  "kurbo",
  "peniko",
