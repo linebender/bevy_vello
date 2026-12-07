@@ -36,7 +36,7 @@ pub mod diagnostics;
 pub const RT_SHADER_HANDLE: Handle<Shader> = uuid_handle!("e7235b72-1181-4e18-a9f2-93b32026a820");
 
 /// A component that should be added to the camera that will render Vello assets.
-#[derive(Component, Debug, Clone, Copy, ExtractComponent)]
+#[derive(Component, Default, Debug, Clone, Copy, ExtractComponent)]
 #[extract_app(bevy::render::RenderApp)]
 #[require(Camera2d)]
 pub struct VelloView;

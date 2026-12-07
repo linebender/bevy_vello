@@ -14,8 +14,8 @@ fn main() {
     .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
     .add_systems(Startup, enable_debug)
-    .add_systems(Startup, setup_camera)
-    .add_systems(Startup, load_lottie);
+    .add_systems(Startup, setup_camera.spawn())
+    .add_systems(Startup, load_lottie.spawn());
     embedded_asset!(app, "assets/Tiger.json");
     app.run();
 }
@@ -24,21 +24,20 @@ fn enable_debug(mut options: ResMut<GlobalUiDebugOptions>) {
     options.enabled = true;
 }
 
-fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, PanCamera::default(), VelloView));
+fn setup_camera() -> impl Scene {
+    bsn! { Camera2d PanCamera VelloView }
 }
 
-fn load_lottie(mut commands: Commands, asset_server: ResMut<AssetServer>) {
+fn load_lottie() -> impl Scene {
     let one_third = Val::Percent(100.0 / 3.0);
-    commands.spawn((
+    bsn! {
         Node {
             position_type: PositionType::Absolute,
             left: one_third,
             top: one_third,
             width: one_third,
             height: one_third,
-            ..default()
-        },
-        UiVelloLottie(asset_server.load("embedded://lottie_ui/assets/Tiger.json")),
-    ));
+        }
+        UiVelloLottie("embedded://lottie_ui/assets/Tiger.json")
+    }
 }

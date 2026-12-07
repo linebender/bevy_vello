@@ -14,37 +14,35 @@ fn main() {
     }))
     .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, setup_camera)
+    .add_systems(Startup, setup_camera.spawn())
     .add_systems(Startup, enable_debug)
-    .add_systems(Startup, load_lottie)
+    .add_systems(Startup, load_lottie.spawn())
     .add_systems(Update, print_metadata);
     embedded_asset!(app, "assets/calendar.json");
     app.run();
 }
 
-fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, PanCamera::default(), VelloView));
+fn setup_camera() -> impl Scene {
+    bsn! { Camera2d PanCamera VelloView }
 }
 
 fn enable_debug(mut config: ResMut<GizmoConfigStore>) {
     config.config_mut::<AabbGizmoConfigGroup>().1.draw_all = true;
 }
 
-fn load_lottie(mut commands: Commands, asset_server: ResMut<AssetServer>) {
-    commands
-        .spawn((
-            VelloLottie2d(asset_server.load("embedded://picking/assets/calendar.json")),
-            Theme::new().add("calendar", css::YELLOW.into()),
-            PlaybackOptions {
-                speed: 0.0,
-                ..Default::default()
-            },
-            Transform::from_scale(Vec3::splat(20.0)),
-        ))
-        .observe(on_pointer_press)
-        .observe(on_pointer_release)
-        .observe(on_pointer_enter)
-        .observe(on_pointer_leave);
+fn load_lottie() -> impl Scene {
+    bsn! {
+        VelloLottie2d("embedded://picking/assets/calendar.json")
+        Theme::new().add("calendar", css::YELLOW.into())
+        PlaybackOptions {
+            speed: 0.0,
+        }
+        Transform::from_scale(Vec3::splat(20.0))
+        on(on_pointer_press)
+        on(on_pointer_release)
+        on(on_pointer_enter)
+        on(on_pointer_leave)
+    }
 }
 
 fn on_pointer_enter(trigger: On<PointerOver>, mut theme: Single<&mut Theme>) {

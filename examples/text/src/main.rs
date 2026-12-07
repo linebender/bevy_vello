@@ -55,18 +55,16 @@ fn setup_worldspace_text(mut commands: Commands, asset_server: ResMut<AssetServe
         WithAnimatedFont,
     ));
 
-    commands.spawn((
+    commands.spawn_scene(bsn! {
         VelloText2d {
-            value: "bevy_vello using Bevy's default font".to_string(),
+            value: "bevy_vello using Bevy's default font",
             style: VelloTextStyle {
                 font_size: 24.0,
-                ..default()
             },
-            ..default()
-        },
-        VelloTextAnchor::Center,
-        Transform::from_xyz(0.0, 40.0, 0.0),
-    ));
+        }
+        VelloTextAnchor::Center
+        Transform::from_xyz(0.0, 40.0, 0.0)
+    });
 
     commands.spawn((
         VelloText2d {
