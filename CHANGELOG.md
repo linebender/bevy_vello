@@ -8,12 +8,29 @@ Subheadings to categorize changes are `added, changed, deprecated, removed, fixe
 
 -->
 
-The latest published Bevy Vello release is [0.14.0](#0140---2026-08-21) which was released on 2026-01-29.
-You can find its changes [documented below](#0140---2026-08-21).
+The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-07
+
 This release supports Bevy 0.20 and Vello 0.12 and has an [MSRV][] of 1.97.1.
+
+### Added
+
+- Each camera with `VelloView` can composite its own Vello content. See the `layered_cube` example for a 3D mesh rendered between two Vello layers.
+- Vello scenes can draw Bevy image assets, including live camera render targets.
+- Vello components can be spawned using Bevy Scene Notation (`bsn!`).
+
+### Changed
+
+- Updated the SVG integration to vello_svg 0.12, Lottie to Velato 0.13, and text to Parley 0.11.
+
+### Fixed
+
+- World text stays aligned with its anchor and bounding box under scaling and rotation, including on high-DPI displays.
+- Automatic bounds for SVG, Lottie, and text respect `NoAutoAabb`.
+- Vello rendering works without Bevy’s UI renderer and skips frames while the render target is being prepared.
 
 ## [0.14.0] - 2026-08-21
 
@@ -487,7 +504,8 @@ This release supports Bevy version 0.13 and has an [MSRV][] of 1.77.
 
 [@simbleau]: https://github.com/simbleau
 
-[Unreleased]: https://github.com/linebender/bevy_vello/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/linebender/bevy_vello/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/linebender/bevy_vello/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/linebender/bevy_vello/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/linebender/bevy_vello/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/linebender/bevy_vello/compare/v0.12.1...v0.13.0
