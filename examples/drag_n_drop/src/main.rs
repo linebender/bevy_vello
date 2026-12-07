@@ -4,7 +4,10 @@ use bevy::{
     asset::{AssetMetaCheck, embedded_asset},
     camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     color::palettes::css::RED,
+    picking::hover::Hovered,
     prelude::*,
+    ui::Pressed,
+    ui_widgets::Button,
 };
 use bevy_async_task::TaskRunner;
 use bevy_vello::{VelloPlugin, prelude::*};
@@ -53,6 +56,7 @@ fn setup_button(mut commands: Commands) {
             parent
                 .spawn((
                     Button,
+                    Hovered::default(),
                     Node {
                         width: Val::Px(100.0),
                         height: Val::Px(50.0),
@@ -66,6 +70,7 @@ fn setup_button(mut commands: Commands) {
                     BackgroundColor(NORMAL_BUTTON),
                 ))
                 .with_child((
+                    Pickable::IGNORE,
                     Text::new("Open"),
                     TextFont {
                         font_size: FontSize::Px(24.0),
@@ -78,36 +83,42 @@ fn setup_button(mut commands: Commands) {
 
 #[allow(clippy::type_complexity)]
 fn button_system(
-    mut interaction_query: Query<
-        (&Interaction, &mut BackgroundColor, &mut BorderColor),
-        (Changed<Interaction>, With<Button>),
+    button: Single<
+        (
+            Entity,
+            &Hovered,
+            Has<Pressed>,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Button>,
     >,
+    mut presses: MessageReader<PointerPress>,
     mut task_runner: TaskRunner<Option<(String, Vec<u8>)>>,
     mut commands: Commands,
     asset_server: Res<AssetServer>,
 ) {
-    for (interaction, mut color, mut border_color) in &mut interaction_query {
-        match *interaction {
-            Interaction::Pressed => {
-                *color = HOVERED_BUTTON.into();
-                border_color.set_all(RED);
-
-                let fut = async move {
-                    let handle = rfd::AsyncFileDialog::new().pick_file().await?;
-                    let file_name = handle.file_name();
-                    let file_contents = handle.read().await;
-                    Some((file_name, file_contents))
-                };
-                task_runner.start(fut);
-            }
-            Interaction::Hovered => {
-                *color = HOVERED_BUTTON.into();
-                border_color.set_all(Color::WHITE);
-            }
-            Interaction::None => {
-                *color = NORMAL_BUTTON.into();
-                border_color.set_all(Color::BLACK);
-            }
+    let (entity, hovered, pressed, mut color, mut border_color) = button.into_inner();
+    *color = if hovered.0 || pressed {
+        HOVERED_BUTTON
+    } else {
+        NORMAL_BUTTON
+    }
+    .into();
+    border_color.set_all(if pressed {
+        RED.into()
+    } else if hovered.0 {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    });
+    for press in presses.read() {
+        if press.entity == entity && press.button == PointerButton::Primary && task_runner.is_idle()
+        {
+            task_runner.start(async {
+                let handle = rfd::AsyncFileDialog::new().pick_file().await?;
+                Some((handle.file_name(), handle.read().await))
+            });
         }
     }
 

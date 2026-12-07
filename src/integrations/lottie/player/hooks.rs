@@ -38,7 +38,7 @@ pub fn on_add_lottie<A: LottieAssetVariant>(
 
 #[cfg(feature = "picking")]
 fn observe_pointer_enter<A: LottieAssetVariant>(
-    trigger: On<Pointer<Over>>,
+    trigger: On<PointerOver>,
     mut lottie: Query<(&mut LottiePlayer<A>, &A)>,
     lotties: Res<Assets<VelloLottie>>,
 ) -> Result {
@@ -71,7 +71,7 @@ fn observe_pointer_enter<A: LottieAssetVariant>(
 
 #[cfg(feature = "picking")]
 fn observe_pointer_exit<A: LottieAssetVariant>(
-    trigger: On<Pointer<Out>>,
+    trigger: On<PointerOut>,
     mut lottie: Query<(&mut LottiePlayer<A>, &A)>,
     lotties: Res<Assets<VelloLottie>>,
 ) -> Result {
@@ -104,7 +104,7 @@ fn observe_pointer_exit<A: LottieAssetVariant>(
 
 #[cfg(feature = "picking")]
 fn observe_pointer_click<A: LottieAssetVariant>(
-    trigger: On<Pointer<Click>>,
+    trigger: On<PointerClick>,
     mut lottie: Query<(&mut LottiePlayer<A>, &A)>,
     lotties: Res<Assets<VelloLottie>>,
 ) -> Result {

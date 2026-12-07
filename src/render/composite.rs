@@ -9,7 +9,7 @@ use bevy::{
         camera::ExtractedCamera,
         render_resource::*,
         renderer::{CurrentView, RenderContext, RenderDevice},
-        view::ViewTarget,
+        view::{ResolvedCompositingSpace, ViewTarget},
     },
 };
 
@@ -33,6 +33,7 @@ pub(super) fn prepare_canvases(
             Entity,
             &ExtractedCamera,
             &ViewTarget,
+            Option<&ResolvedCompositingSpace>,
             Option<&RenderLayers>,
             Option<&ViewCanvas>,
         ),
@@ -46,7 +47,7 @@ pub(super) fn prepare_canvases(
     cache: Res<PipelineCache>,
     blit: Res<BlitPipeline>,
 ) {
-    for (view, camera, target, layers, canvas) in &views {
+    for (view, camera, target, space, layers, canvas) in &views {
         let Some(size) = camera
             .physical_viewport_size
             .filter(|size| size.min_element() > 0)
@@ -63,7 +64,7 @@ pub(super) fn prepare_canvases(
             continue;
         }
         let format = target.main_texture_format();
-        let space = target.compositing_space;
+        let space = ResolvedCompositingSpace::space(space);
         let pipeline = *pipelines.entry((format, space)).or_insert_with(|| {
             let mut descriptor = blit.specialize(BlitPipelineKey {
                 target_format: format,

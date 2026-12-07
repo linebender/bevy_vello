@@ -19,5 +19,5 @@ bevy = { workspace = true, features = [
   "ui_picking",
 ] }
 bevy_vello = { path = "../../", features = ["lottie", "picking"] }
-bevy_egui = "0.41.0"
+bevy_egui = "0.43.1"
 tracing = "0.1.43"

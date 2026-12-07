@@ -24,38 +24,37 @@ use crate::{
     render::{VelloUiRenderItem, VelloView},
 };
 
-/// Convert a Bevy UI clip rect to a Vello kurbo rect.
-///
-/// `CalculatedClip` is already in physical pixels — Bevy resolves layout
-/// against `physical_size` — matching the coordinate space of `PreparedAffine`.
-///
-/// Per-axis overflow clipping (e.g. `Overflow::clip_y()`) produces rects with
-/// `f32::INFINITY` / `f32::NEG_INFINITY` on the unconstrained axis. Vello
-/// can't rasterize a clip path with non-finite coordinates, so we clamp them.
-/// NaN coordinates indicate a meaningless rect and return `None`.
-pub(crate) fn to_kurbo_clip(clip: Option<Rect>) -> Option<vello::kurbo::Rect> {
+/// Convert a clipping region from its node-local coordinates to a Vello layer.
+pub(super) fn to_vello_clip(
+    region: &bevy::ui::CalculatedClipRect,
+) -> Option<(vello::kurbo::Affine, vello::kurbo::Rect)> {
+    let rect = to_kurbo_clip(region.rect)?;
+    let transform = region.world_to_clip_local.inverse().to_cols_array();
+    Some((vello::kurbo::Affine::new(transform.map(f64::from)), rect))
+}
+
+/// Clamp unbounded overflow axes to finite coordinates Vello can rasterize.
+pub(super) fn to_kurbo_clip(r: Rect) -> Option<vello::kurbo::Rect> {
     /// Generous bound that exceeds any real viewport while staying far from
     /// floating-point precision limits. 1e7 ≈ 10 million pixels.
     const CLIP_BOUND: f64 = 1e7;
 
-    clip.and_then(|r| {
-        let x0 = r.min.x as f64;
-        let y0 = r.min.y as f64;
-        let x1 = r.max.x as f64;
-        let y1 = r.max.y as f64;
+    let x0 = r.min.x as f64;
+    let y0 = r.min.y as f64;
+    let x1 = r.max.x as f64;
+    let y1 = r.max.y as f64;
 
-        // NaN makes the rect meaningless — skip clipping entirely.
-        if x0.is_nan() || y0.is_nan() || x1.is_nan() || y1.is_nan() {
-            return None;
-        }
+    // NaN makes the rect meaningless — skip clipping entirely.
+    if x0.is_nan() || y0.is_nan() || x1.is_nan() || y1.is_nan() {
+        return None;
+    }
 
-        Some(vello::kurbo::Rect::new(
-            x0.clamp(-CLIP_BOUND, CLIP_BOUND),
-            y0.clamp(-CLIP_BOUND, CLIP_BOUND),
-            x1.clamp(-CLIP_BOUND, CLIP_BOUND),
-            y1.clamp(-CLIP_BOUND, CLIP_BOUND),
-        ))
-    })
+    Some(vello::kurbo::Rect::new(
+        x0.clamp(-CLIP_BOUND, CLIP_BOUND),
+        y0.clamp(-CLIP_BOUND, CLIP_BOUND),
+        x1.clamp(-CLIP_BOUND, CLIP_BOUND),
+        y1.clamp(-CLIP_BOUND, CLIP_BOUND),
+    ))
 }
 
 #[allow(clippy::too_many_arguments, reason = "Many features gates")]
@@ -108,7 +107,7 @@ pub fn sort_render_items(
             scene.ui_stack_index,
             VelloUiRenderItem::Scene {
                 affine: *affine,
-                clip: to_kurbo_clip(scene.clip),
+
                 item: scene.clone(),
             },
         ));
@@ -130,7 +129,7 @@ pub fn sort_render_items(
                 svg.ui_stack_index,
                 VelloUiRenderItem::Svg {
                     affine: *affine,
-                    clip: to_kurbo_clip(svg.clip),
+
                     item: svg.clone(),
                 },
             ));
@@ -153,7 +152,7 @@ pub fn sort_render_items(
                 lottie.ui_stack_index,
                 VelloUiRenderItem::Lottie {
                     affine: *affine,
-                    clip: to_kurbo_clip(lottie.clip),
+
                     item: lottie.clone(),
                 },
             ));
@@ -176,7 +175,7 @@ pub fn sort_render_items(
                 text.ui_stack_index,
                 VelloUiRenderItem::Text {
                     affine: *affine,
-                    clip: to_kurbo_clip(text.clip),
+
                     item: text.clone(),
                 },
             ));
@@ -326,23 +325,28 @@ pub fn render_frame(
             continue;
         }
 
-        // Extract the clip rect (pre-scaled to physical pixels in sort_render_items)
         let clip = match render_item {
-            VelloUiRenderItem::Scene { clip, .. } => clip,
+            VelloUiRenderItem::Scene { item, .. } => &item.clip,
             #[cfg(feature = "lottie")]
-            VelloUiRenderItem::Lottie { clip, .. } => clip,
+            VelloUiRenderItem::Lottie { item, .. } => &item.clip,
             #[cfg(feature = "svg")]
-            VelloUiRenderItem::Svg { clip, .. } => clip,
+            VelloUiRenderItem::Svg { item, .. } => &item.clip,
             #[cfg(feature = "text")]
-            VelloUiRenderItem::Text { clip, .. } => clip,
+            VelloUiRenderItem::Text { item, .. } => &item.clip,
         };
 
-        if let Some(clip_rect) = clip {
-            scene_buffer.push_clip_layer(
-                vello::peniko::Fill::NonZero,
-                vello::kurbo::Affine::IDENTITY,
-                clip_rect,
-            );
+        let Some(rects) = clip.rects() else { continue };
+        let mut layers = 0;
+        #[cfg(feature = "text")]
+        let mut clip_bounds: Option<vello::kurbo::Rect> = None;
+        for (affine, rect) in rects.iter().filter_map(to_vello_clip) {
+            scene_buffer.push_clip_layer(vello::peniko::Fill::NonZero, affine, &rect);
+            layers += 1;
+            #[cfg(feature = "text")]
+            {
+                let bounds = affine.transform_rect_bbox(rect);
+                clip_bounds = Some(clip_bounds.map_or(bounds, |r| r.intersect(bounds)));
+            }
         }
 
         match render_item {
@@ -416,7 +420,6 @@ pub fn render_frame(
             #[cfg(feature = "text")]
             VelloUiRenderItem::Text {
                 affine,
-                clip,
                 item:
                     ExtractedUiVelloText {
                         text,
@@ -437,13 +440,13 @@ pub fn render_frame(
                         text.max_advance,
                         *text_anchor,
                         Some(logical_size),
-                        *clip,
+                        clip_bounds,
                     );
                 }
             }
         }
 
-        if clip.is_some() {
+        for _ in 0..layers {
             scene_buffer.pop_layer();
         }
     }
