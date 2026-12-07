@@ -166,8 +166,6 @@ impl VelloFont {
                     continue;
                 };
 
-                let mut x = glyph_run.offset();
-                let y = glyph_run.baseline();
                 let run = glyph_run.run();
                 let font = run.font();
                 let font_size = run.font_size();
@@ -186,15 +184,10 @@ impl VelloFont {
                     .normalized_coords(run.normalized_coords())
                     .draw(
                         Fill::NonZero,
-                        glyph_run.glyphs().map(|glyph| {
-                            let gx = x + glyph.x;
-                            let gy = y - glyph.y;
-                            x += glyph.advance;
-                            vello::Glyph {
-                                id: glyph.id,
-                                x: gx,
-                                y: gy,
-                            }
+                        glyph_run.positioned_glyphs().map(|glyph| vello::Glyph {
+                            id: glyph.id,
+                            x: glyph.x,
+                            y: glyph.y,
                         }),
                     );
             }
@@ -319,6 +312,36 @@ pub(crate) fn compute_ui_anchor_offset(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arabic_kasra_renders_below_the_baseline() {
+        let font = super::super::font_loader::load_into_font_context(
+            include_bytes!("../../../examples/assets/DejaVuSans.ttf").to_vec(),
+        );
+        let style = VelloTextStyle {
+            font_size: 40.0,
+            ..default()
+        };
+        let text = "بِ";
+        let align = VelloTextAlign::Start;
+        let layout = font.layout(text, &style, align, None);
+        let baseline = layout.lines().next().unwrap().metrics().baseline;
+        let mut scene = Scene::new();
+        font.render(
+            &mut scene,
+            Affine::IDENTITY,
+            text,
+            &style,
+            align,
+            None,
+            VelloTextAnchor::TopLeft,
+            None,
+            None,
+        );
+        let glyphs = &scene.encoding().resources.glyphs;
+        assert_eq!(glyphs.len(), 2);
+        assert!(glyphs.iter().any(|glyph| glyph.y > baseline));
+    }
 
     // --- World-space text ---
 
