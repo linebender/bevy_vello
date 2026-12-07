@@ -97,25 +97,13 @@ impl VelloFont {
         let text_h = layout.height() as f64;
 
         let (dx, dy) = if let Some(content_size) = ui_content {
-            let offset = compute_ui_anchor_offset(
-                text_anchor,
-                text_w,
-                text_h,
-                content_size.x,
-                content_size.y,
-            );
-            // Transform the logical offset through the linear part of the affine
-            // (rotation + scale), so anchor positioning is correct under any transform.
-            let c = transform.as_coeffs();
-            (
-                c[0] * offset.0 + c[2] * offset.1,
-                c[1] * offset.0 + c[3] * offset.1,
-            )
+            compute_ui_anchor_offset(text_anchor, text_w, text_h, content_size.x, content_size.y)
         } else {
             compute_world_anchor_offset(text_anchor, text_w, text_h)
         };
 
-        transform = transform.then_translate(vello::kurbo::Vec2::new(dx, dy));
+        // The anchor is measured in layout coordinates, before scale and rotation.
+        transform = transform.pre_translate((dx, dy).into());
 
         // Precompute Y-axis clip range for vertical line culling (CPU-side).
         // Inverse-transform the clip rect corners to layout space and compute
@@ -442,66 +430,37 @@ mod tests {
         assert_eq!((dx, dy), (-200.0, 60.0));
     }
 
-    /// The full UI anchor pipeline — compute logical offset, transform through
-    /// the affine's linear part, apply to affine — must produce correct
-    /// translations at non-1x scale factors.
     #[test]
-    fn ui_anchor_pipeline_correct_at_2x_dpi() {
-        let scale = 2.0_f64;
-        // Affine for a UI node at (250, 150) logical on a 2x display.
-        let affine = Affine::new([scale, 0.0, 0.0, scale, 500.0, 300.0]);
-
-        // Node is 200x100 logical, text is 100x20.
-        // Center anchor: offset = (-50, -10) logical.
-        let offset = compute_ui_anchor_offset(VelloTextAnchor::Center, 100.0, 20.0, 200.0, 100.0);
-
-        // Apply linear part of affine to offset — same path as render().
-        let c = affine.as_coeffs();
-        let dx = c[0] * offset.0 + c[2] * offset.1;
-        let dy = c[1] * offset.0 + c[3] * offset.1;
-        let result = affine.then_translate(vello::kurbo::Vec2::new(dx, dy));
-        let c = result.as_coeffs();
-
-        // Text origin should land at (250-50, 150-10) = (200, 140) logical,
-        // which is (400, 280) physical.
-        assert_eq!((c[4], c[5]), (400.0, 280.0));
-    }
-
-    /// Anchor offset must be rotated correctly when the node's affine includes
-    /// a rotation. A 90-degree CCW rotation swaps axes, so the logical x-offset
-    /// becomes a physical y-offset and vice versa.
-    #[test]
-    fn ui_anchor_pipeline_correct_under_rotation() {
-        let scale = 2.0_f64;
-        let cos90 = 0.0_f64;
-        let sin90 = 1.0_f64;
-        // 90-degree CCW rotation with 2x scale, node center at (500, 300) physical.
-        // Affine columns: [cos*s, sin*s, -sin*s, cos*s, tx, ty]
-        let affine = Affine::new([
-            cos90 * scale,
-            sin90 * scale,
-            -sin90 * scale,
-            cos90 * scale,
-            500.0,
-            300.0,
-        ]);
-
-        // Node is 200x100 logical, text is 100x20.
-        // Center anchor: offset = (-50, -10) logical.
-        let offset = compute_ui_anchor_offset(VelloTextAnchor::Center, 100.0, 20.0, 200.0, 100.0);
-
-        // Apply linear part of affine to offset — same path as render().
-        let c = affine.as_coeffs();
-        let dx = c[0] * offset.0 + c[2] * offset.1;
-        let dy = c[1] * offset.0 + c[3] * offset.1;
-        let result = affine.then_translate(vello::kurbo::Vec2::new(dx, dy));
-        let c = result.as_coeffs();
-
-        // Under 90-degree CCW rotation, logical (-50, -10) maps to physical:
-        //   screen_x += cos*s*(-50) + (-sin*s)*(-10) = 0*(-50) + (-2)*(-10) = +20
-        //   screen_y += sin*s*(-50) + cos*s*(-10)    = 2*(-50) + 0*(-10)    = -100
-        // So text origin lands at (500+20, 300-100) = (520, 200) physical.
-        assert_eq!((c[4], c[5]), (520.0, 200.0));
+    fn centered_text_stays_at_the_anchor_under_scale_and_rotation() {
+        let font = super::super::font_loader::load_into_font_context(
+            include_bytes!("../../../examples/assets/DejaVuSans.ttf").to_vec(),
+        );
+        let style = VelloTextStyle::default();
+        let align = VelloTextAlign::Start;
+        let layout = font.layout("Hello", &style, align, None);
+        let center = vello::kurbo::Point::new(
+            f64::from(layout.width()) / 2.0,
+            f64::from(layout.height()) / 2.0,
+        );
+        // A quarter turn at 2x scale, with the entity origin at (500, 300).
+        let transform = Affine::new([0.0, 2.0, -2.0, 0.0, 500.0, 300.0]);
+        for node in [None, Some(Vec2::new(200.0, 100.0))] {
+            let mut scene = Scene::new();
+            font.render(
+                &mut scene,
+                transform,
+                "Hello",
+                &style,
+                align,
+                None,
+                VelloTextAnchor::Center,
+                node,
+                None,
+            );
+            let run = &scene.encoding().resources.glyph_runs[0];
+            let rendered_center = run.transform.to_kurbo() * center;
+            assert!(rendered_center.distance((500.0, 300.0).into()) < 0.001);
+        }
     }
 
     #[test]
