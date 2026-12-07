@@ -49,6 +49,10 @@ pub struct VelloTextStyle {
     pub font_axes: VelloFontAxes,
 }
 
+// A style owns its font handle and can move freely. Use Bevy's ordinary
+// clone-based scene template so omitted fields keep the text style defaults.
+impl Unpin for VelloTextStyle {}
+
 impl Default for VelloTextStyle {
     fn default() -> Self {
         Self {

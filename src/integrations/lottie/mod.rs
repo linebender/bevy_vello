@@ -31,7 +31,9 @@ pub trait LottieAssetVariant: Component<Mutability = Mutable> + Clone {
 }
 
 /// A renderable Lottie in the world.
-#[derive(Component, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect)]
+#[derive(
+    Component, FromTemplate, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect,
+)]
 #[require(
     VelloLottieAnchor,
     Playhead,
@@ -56,7 +58,9 @@ impl LottieAssetVariant for VelloLottie2d {
 ///
 /// ### Object fit
 /// The image will preserve the aspect ratio, and fits the image inside the container, without cutting - will leave empty space if needed.
-#[derive(Component, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect)]
+#[derive(
+    Component, FromTemplate, Default, Debug, Clone, Deref, DerefMut, PartialEq, Eq, Reflect,
+)]
 #[require(
     Node,
     VelloLottieAnchor,

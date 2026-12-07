@@ -13,21 +13,20 @@ fn main() {
     }))
     .add_plugins(PanCameraPlugin)
     .add_plugins(VelloPlugin::default())
-    .add_systems(Startup, setup_camera)
-    .add_systems(Startup, load_svg);
+    .add_systems(Startup, setup_camera.spawn())
+    .add_systems(Startup, load_svg.spawn());
     embedded_asset!(app, "assets/Ghostscript_Tiger.svg");
     app.run();
 }
 
-fn setup_camera(mut commands: Commands) {
-    commands.spawn((Camera2d, PanCamera::default(), VelloView));
+fn setup_camera() -> impl Scene {
+    bsn! { Camera2d PanCamera VelloView }
 }
 
-fn load_svg(mut commands: Commands, asset_server: ResMut<AssetServer>) {
-    commands
-        .spawn((
-            VelloSvg2d(asset_server.load("embedded://svg/assets/Ghostscript_Tiger.svg")),
-            VelloSvgAnchor::Center,
-        ))
-        .insert(Transform::from_scale(Vec3::splat(0.5)));
+fn load_svg() -> impl Scene {
+    bsn! {
+        VelloSvg2d("embedded://svg/assets/Ghostscript_Tiger.svg")
+        VelloSvgAnchor::Center
+        Transform::from_scale(Vec3::splat(0.5))
+    }
 }

@@ -73,6 +73,7 @@ parley = { version = "0.7.0", optional = true, default-features = false, feature
 ] }
 
 [dev-dependencies]
+bevy = { workspace = true, features = ["bevy_scene"] }
 wasm-bindgen-test = "0.3.64"
 
 [features]
