@@ -70,6 +70,7 @@ fn setup_button(mut commands: Commands) {
                     BackgroundColor(NORMAL_BUTTON),
                 ))
                 .with_child((
+                    Pickable::IGNORE,
                     Text::new("Open"),
                     TextFont {
                         font_size: FontSize::Px(24.0),
@@ -84,36 +85,41 @@ fn setup_button(mut commands: Commands) {
 fn button_system(
     button: Single<
         (
+            Entity,
             &Hovered,
-            Option<Ref<Pressed>>,
+            Has<Pressed>,
             &mut BackgroundColor,
             &mut BorderColor,
         ),
         With<Button>,
     >,
+    mut presses: MessageReader<PointerPress>,
     mut task_runner: TaskRunner<Option<(String, Vec<u8>)>>,
     mut commands: Commands,
     asset_server: Res<AssetServer>,
 ) {
-    let (hovered, pressed, mut color, mut border_color) = button.into_inner();
-    *color = if hovered.0 || pressed.is_some() {
+    let (entity, hovered, pressed, mut color, mut border_color) = button.into_inner();
+    *color = if hovered.0 || pressed {
         HOVERED_BUTTON
     } else {
         NORMAL_BUTTON
     }
     .into();
-    border_color.set_all(if pressed.is_some() {
+    border_color.set_all(if pressed {
         RED.into()
     } else if hovered.0 {
         Color::WHITE
     } else {
         Color::BLACK
     });
-    if pressed.is_some_and(|p| p.is_added()) {
-        task_runner.start(async {
-            let handle = rfd::AsyncFileDialog::new().pick_file().await?;
-            Some((handle.file_name(), handle.read().await))
-        });
+    for press in presses.read() {
+        if press.entity == entity && press.button == PointerButton::Primary && task_runner.is_idle()
+        {
+            task_runner.start(async {
+                let handle = rfd::AsyncFileDialog::new().pick_file().await?;
+                Some((handle.file_name(), handle.read().await))
+            });
+        }
     }
 
     if let Poll::Ready(Some((file_name, file))) = task_runner.poll() {
