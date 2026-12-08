@@ -20,6 +20,8 @@ Contributors should disclose LLM-generated content ahead of time. See the [Lineb
 
 ## Preparing a release
 
-After a push to `main`, **Prepare bevy_vello release** uses git-cliff to calculate the next version from Conventional Commits since `.github/release-base`. It uses release-plz to update the workspace version and keeps one release PR up to date. Review the collected changelog entries and the README compatibility table before merging. Publishing the crate and tagging the release remain maintainer steps.
+After a push to `main`, **Prepare bevy_vello release** uses git-cliff to calculate the next version from Conventional Commits since `.github/release-base`. It uses release-plz to update the workspace version and keeps one release PR up to date. The release PR generates changelog bullets from squash commit titles. Write the title description as a release note for users. Features go under Added, fixes under Fixed, and other release-triggering changes under Changed. Use the scope `deprecation`, `removal`, or `security` for the corresponding changelog section. The six types listed in `no_increment_regex` are omitted.
+
+Review the generated changelog entries and the README compatibility table before merging. Publishing the crate and tagging the release remain maintainer steps.
 
 The workflow needs a repository secret named `RELEASE_PR_TOKEN` with contents and pull request write access so the generated PR triggers normal CI. Maintainers can also run the workflow manually on `main`.

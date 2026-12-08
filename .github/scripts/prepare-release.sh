@@ -16,7 +16,7 @@ if [[ "$next" == "$version" ]]; then
 fi
 
 release-plz set-version "$next"
-python3 .github/scripts/version-changelog.py "$version" "$next"
+python3 .github/scripts/version-changelog.py "$version" "$next" "$base"
 # Capture what the PR actually included, even if more changes land before merge.
 git rev-parse HEAD > .github/release-base
 echo "version=$next" >> "$GITHUB_OUTPUT"
