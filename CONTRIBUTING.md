@@ -24,4 +24,4 @@ After a push to `main`, **Prepare bevy_vello release** uses git-cliff to calcula
 
 Review the generated changelog entries and the README compatibility table before merging. Publishing the crate and tagging the release remain maintainer steps.
 
-The workflow needs a repository secret named `RELEASE_PR_TOKEN` with contents and pull request write access so the generated PR triggers normal CI. Maintainers can also run the workflow manually on `main`.
+The workflow uses GitHub’s built-in token. On a generated or refreshed release PR, a maintainer with write access can select **Approve workflows to run** to start CI. Maintainers can also run the workflow manually on `main`.

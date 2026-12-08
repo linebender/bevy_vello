@@ -4,14 +4,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: bevy-vello-release-pr
 
 jobs:
   release-pr:
+    permissions:
+      contents: write
+      pull-requests: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -42,7 +44,6 @@ jobs:
         if: steps.bump.outputs.version != ''
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ secrets.RELEASE_PR_TOKEN }}
           branch: automation/bevy-vello-release
           base: main
           title: "chore: release bevy_vello ${{ steps.bump.outputs.version }}"
