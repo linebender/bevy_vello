@@ -23,6 +23,7 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// Create a theme with no layer color overrides.
     pub fn new() -> Self {
         Self {
             colors: HashMap::default(),
@@ -42,16 +43,20 @@ impl Theme {
         self
     }
 
+    /// Borrow the color override for the named layer, if one has been set.
     pub fn get(&self, layer_name: &str) -> Option<&Color> {
         self.colors.get(layer_name)
     }
 
+    /// Borrow the color override for the named layer so it can be edited in place.
     pub fn get_mut(&mut self, layer_name: &str) -> Option<&mut Color> {
         self.colors.get_mut(layer_name)
     }
 }
 
 impl Theme {
+    /// Clone the composition and apply the overrides to fills and strokes in matching layers.
+    /// Solid colors and gradient stops are replaced, including animated values.
     pub fn recolor(&self, composition: &Composition) -> Composition {
         let mut composition = composition.clone();
         'layers: for layer in composition.layers.iter_mut() {

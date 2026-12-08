@@ -29,16 +29,26 @@ use super::VelloRenderer;
 #[extract_app(bevy::render::RenderApp)]
 pub struct VelloImages(HashMap<AssetId<Image>, ImageData>);
 
+/// Reasons why a Bevy image cannot be registered as a Vello brush.
 #[derive(Debug, thiserror::Error)]
 pub enum VelloImageError {
+    /// The handle does not resolve to a loaded image in the supplied asset collection.
     #[error("the Bevy image has not loaded")]
     NotLoaded,
+    /// The image must be available in the render world as a sampleable, single-layer,
+    /// single-sample 2D RGBA8 or BGRA8 texture.
     #[error(
         "expected a sampleable, single-layer, single-sample 2D RGBA8 or BGRA8 image in the render world"
     )]
     UnsupportedImage,
+    /// At least one image dimension exceeds the Vello atlas limit of 8192 pixels.
     #[error("image dimensions {width}×{height} exceed Vello’s 8192-pixel atlas limit")]
-    TooLarge { width: u32, height: u32 },
+    TooLarge {
+        /// The source image width in pixels.
+        width: u32,
+        /// The source image height in pixels.
+        height: u32,
+    },
 }
 
 impl VelloImages {

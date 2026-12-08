@@ -1,5 +1,5 @@
 #![allow(clippy::type_complexity)]
-// #![deny(missing_docs)] -- This would be great! But we are far away.
+#![deny(missing_docs)]
 //! Render vector scenes in Bevy with Vello. Enable the `svg`, `lottie`, or `text`
 //! feature for the corresponding asset integration.
 //!
@@ -45,6 +45,7 @@ pub use vello;
 #[cfg(feature = "svg")]
 pub use vello_svg;
 
+/// Common components, settings, and drawing types for adding Vello content to a Bevy app.
 pub mod prelude {
     // Vendor re-exports
     pub use vello::{self, kurbo, peniko};

@@ -3,6 +3,7 @@ mod systems;
 
 pub(crate) mod render;
 
+/// The asset type used to store parsed Lottie animations.
 pub mod asset;
 pub use asset::VelloLottie;
 
@@ -26,7 +27,9 @@ pub use player::{
 
 use bevy::{camera::visibility::VisibilityClass, ecs::component::Mutable, prelude::*};
 
+/// A mutable component that selects the Lottie asset used by a [`LottiePlayer`].
 pub trait LottieAssetVariant: Component<Mutability = Mutable> + Clone {
+    /// Return the ID of the animation asset currently selected by this component.
     fn asset_id(&self) -> AssetId<VelloLottie>;
 }
 
