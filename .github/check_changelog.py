@@ -3,6 +3,7 @@
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 
@@ -21,8 +22,10 @@ def unreleased_entries(markdown):
 
 
 # The separate PR title check validates Conventional Commits syntax.
-title = re.match(r"^(?P<type>[a-z]+)(?:\([^)]*\))?(?P<breaking>!)?: ", sys.argv[2])
-if not title or not (title["breaking"] or title["type"] in {"feat", "fix", "revert"}):
+title = re.match(r"^(?P<type>[a-z]+)(?:\([^)]*\))?!?: ", sys.argv[2])
+with Path(".config/cliff.toml").open("rb") as config:
+    exempt_types = tomllib.load(config)["bump"]["no_increment_regex"]
+if title and re.fullmatch(exempt_types, title["type"]):
     print("This PR title does not require a changelog entry.")
     sys.exit(0)
 

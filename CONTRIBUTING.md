@@ -16,7 +16,7 @@ cargo run -p cube3d
 
 Use a [Conventional Commits](https://www.conventionalcommits.org/) title, such as `fix(examples): capture the headless screenshot once`.
 
-For a `feat`, `fix`, or `revert` PR, add a bullet under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) describing the change for users. Use the appropriate category (Added, Changed, Deprecated, Removed, Fixed, or Security). Any title marked as breaking with `!`, such as `refactor(api)!: simplify scene creation`, also requires an entry.
+Add a bullet under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) describing the change for users. Use the appropriate category (Added, Changed, Deprecated, Removed, Fixed, or Security). Entries are optional for the types matched by `no_increment_regex` in [.config/cliff.toml](.config/cliff.toml): `chore`, `ci`, `docs`, `test`, `style`, and `build`. Scopes and breaking-change markers do not change the type. A `perf` or `refactor` PR requires an entry.
 
 Release PRs use a title such as `chore: release bevy_vello 0.15.0` and move the accumulated entries into the new version section. They can leave `Unreleased` empty.
 
