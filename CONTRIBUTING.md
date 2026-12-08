@@ -17,3 +17,9 @@ cargo run -p cube3d
 Use a [Conventional Commits](https://www.conventionalcommits.org/) title, such as `fix(examples): capture the headless screenshot once`.
 
 Contributors should disclose LLM-generated content ahead of time. See the [Linebender LLM contribution policy](https://linebender.org/wiki/llm-policy/) for disclosure and self-review requirements.
+
+## Preparing a release
+
+After a push to `main`, **Prepare bevy_vello release** uses git-cliff to calculate the next version from Conventional Commits since `.github/release-base`. It uses release-plz to update the workspace version and keeps one release PR up to date. Review the collected changelog entries and the README compatibility table before merging. Publishing the crate and tagging the release remain maintainer steps.
+
+The workflow needs a repository secret named `RELEASE_PR_TOKEN` with contents and pull request write access so the generated PR triggers normal CI. Maintainers can also run the workflow manually on `main`.

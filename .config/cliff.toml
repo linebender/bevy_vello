@@ -1,0 +1,8 @@
+[git]
+conventional_commits = true
+filter_unconventional = true
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = false
+no_increment_regex = "^(chore|ci|docs|test|style|build)$"

@@ -1,0 +1,50 @@
+name: Prepare bevy_vello release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bevy-vello-release-pr
+
+jobs:
+  release-pr:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: git-cliff@2.14.2,release-plz@0.5.0
+      - name: Calculate the next workspace version
+        id: bump
+        run: bash .github/scripts/prepare-release.sh
+      - name: Summarize changes since the last version bump
+        if: steps.bump.outputs.version != ''
+        run: |
+          base=$(git show HEAD:.github/release-base)
+          head=$(git rev-parse HEAD)
+          {
+            echo "## Changes"
+            echo
+            git log --first-parent --max-count=100 --reverse --format='- %s (%h)' "$base..$head"
+            echo
+            echo "[Compare all changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$base...$head)"
+          } > "$RUNNER_TEMP/release-body.md"
+      - name: Open or refresh the release PR
+        if: steps.bump.outputs.version != ''
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          token: ${{ secrets.RELEASE_PR_TOKEN }}
+          branch: automation/bevy-vello-release
+          base: main
+          title: "chore: release bevy_vello ${{ steps.bump.outputs.version }}"
+          commit-message: "chore: release bevy_vello ${{ steps.bump.outputs.version }}"
+          body-path: ${{ runner.temp }}/release-body.md

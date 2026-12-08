@@ -1,0 +1,3 @@
+[workspace]
+# The release script rolls the hand-written Unreleased notes into a dated section.
+changelog_update = false
