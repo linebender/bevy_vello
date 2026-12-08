@@ -1,3 +1,22 @@
 [workspace]
-# The release script generates the dated Keep a Changelog section.
-changelog_update = false
+features_always_increment_minor = true
+# These are the release-triggering types accepted by the conventional PR title check.
+release_commits = '^(feat|fix|perf|refactor|revert)(\([^)]*\))?!?:'
+pr_name = "chore: release bevy_vello {{ version }}"
+
+[[package]]
+name = "bevy_vello"
+git_only = true
+git_tag_name = "v{{ version }}"
+
+[changelog]
+commit_parsers = [
+    { message = '^(chore|ci|docs|test|style|build)[(!:]', skip = true },
+    { message = '^\w+\(deprecation\)', group = "deprecated" },
+    { message = '^\w+\(removal\)', group = "removed" },
+    { message = '^\w+\(security\)', group = "security" },
+    { message = '^feat[(!:]', group = "added" },
+    { message = '^fix[(!:]', group = "fixed" },
+    { message = '^(perf|refactor|revert)[(!:]', group = "changed" },
+    { message = '.*', skip = true },
+]
