@@ -17,3 +17,7 @@ cargo run -p cube3d
 Use a [Conventional Commits](https://www.conventionalcommits.org/) title, such as `fix(examples): capture the headless screenshot once`.
 
 Contributors should disclose LLM-generated content ahead of time. See the [Linebender LLM contribution policy](https://linebender.org/wiki/llm-policy/) for disclosure and self-review requirements.
+
+## Preparing a release
+
+[release-plz](https://release-plz.dev/) automatically opens release PRs. Write PR titles as release notes for users. Every PR is squash-merged with its title as the commit subject, so release-plz uses those titles to determine the next version and generate changelog entries. Use the scope `deprecation`, `removal`, or `security` when applicable.

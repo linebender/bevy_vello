@@ -1,0 +1,30 @@
+name: Prepare bevy_vello release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bevy-vello-release-pr
+
+jobs:
+  release-pr:
+    permissions:
+      contents: write
+      pull-requests: write
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: release-plz@0.5.0
+      - name: Open or refresh the release PR
+        run: release-plz release-pr --package bevy_vello
+        env:
+          GIT_TOKEN: ${{ github.token }}
