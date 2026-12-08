@@ -32,7 +32,7 @@ use super::VelloRenderer;
 #[extract_app(bevy::render::RenderApp)]
 pub struct VelloImages {
     brushes: HashMap<AssetId<Image>, ImageData>,
-    render_targets: HashSet<AssetId<Image>>,
+    direct_camera_outputs: HashSet<AssetId<Image>>,
 }
 
 /// Reasons why a Bevy image cannot be registered as a Vello brush.
@@ -81,7 +81,7 @@ impl VelloImages {
         image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
         let handle = images.add(image);
         let brush = self.register(&handle, images)?;
-        self.render_targets.insert(handle.id());
+        self.direct_camera_outputs.insert(handle.id());
         Ok((RenderTarget::Image(handle.into()), brush))
     }
 
@@ -190,7 +190,7 @@ fn forget_removed(mut events: MessageReader<AssetEvent<Image>>, mut images: ResM
             && images.brushes.contains_key(id)
         {
             images.brushes.remove(id);
-            images.render_targets.remove(id);
+            images.direct_camera_outputs.remove(id);
         }
     }
 }
@@ -203,7 +203,7 @@ fn prepare_render_targets(
     mut attachments: ResMut<ViewTargetAttachments>,
 ) {
     cache.skips_bevy_blit.clear();
-    if sources.render_targets.is_empty() {
+    if sources.direct_camera_outputs.is_empty() {
         return;
     }
     for camera in &cameras {
@@ -211,7 +211,7 @@ fn prepare_render_targets(
             continue;
         };
         let id = image.handle.id();
-        if !sources.render_targets.contains(&id) {
+        if !sources.direct_camera_outputs.contains(&id) {
             continue;
         }
         let skip = matches!(camera.output_mode, CameraOutputMode::Skip);
