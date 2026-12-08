@@ -15,12 +15,14 @@ use crate::{
     prelude::{VelloTextAlign, VelloTextStyle},
 };
 
+/// A font asset that selects a family for shaping text with Parley.
 #[derive(Asset, TypePath, Debug, Clone)]
 pub struct VelloFont {
     /// Defaults to Bevy's bevy_text default font family name.
     ///
     /// https://github.com/bevyengine/bevy/tree/v0.15.3/crates/bevy_text/src/FiraMono-subset.ttf
     pub(crate) family_name: String,
+    /// The original font data stored with the asset.
     pub bytes: Vec<u8>,
 }
 
@@ -40,6 +42,8 @@ impl RenderAsset for VelloFont {
 }
 
 impl VelloFont {
+    /// Store `font_data` with the default family name, Fira Mono. This constructor
+    /// does not register the bytes for shaping.
     pub fn new(font_data: Vec<u8>) -> Self {
         Self {
             bytes: font_data,
@@ -47,6 +51,10 @@ impl VelloFont {
         }
     }
 
+    /// Shape `value` using this font family and the typographic settings in `style`.
+    ///
+    /// `max_advance` sets the line width for wrapping, or `None` leaves it unconstrained.
+    /// `text_align` controls the alignment of the resulting lines.
     pub fn layout(
         &self,
         value: &str,

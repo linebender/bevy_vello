@@ -14,31 +14,45 @@ pub(crate) use plugin::VelloTextIntegrationPlugin;
 
 use bevy::{camera::visibility::VisibilityClass, prelude::*, ui::ContentSize};
 
+/// Text rendered in world space relative to the entity transform and [`VelloTextAnchor`].
 #[derive(Component, Default, Clone)]
 #[require(VelloTextAnchor, Transform, Visibility, VisibilityClass)]
 #[cfg_attr(feature = "picking", require(Pickable))]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<VelloText2d>)]
 pub struct VelloText2d {
+    /// The string to shape and draw.
     pub value: String,
+    /// The font, sizing, spacing, and brush used to lay out and draw the text.
     pub style: VelloTextStyle,
+    /// The horizontal alignment of lines within the text layout.
     pub text_align: VelloTextAlign,
+    /// The maximum line width for wrapping in local units. `None` leaves the width unconstrained.
     pub max_advance: Option<f32>,
 }
 
+/// Text measured for Bevy UI layout and positioned inside the node by [`VelloTextAnchor`].
 #[derive(Component, Default, Clone)]
 #[require(ContentSize, VelloTextAnchor, UiTransform, Visibility, VisibilityClass)]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<UiVelloText>)]
 pub struct UiVelloText {
+    /// The string to measure, shape, and draw.
     pub value: String,
+    /// The font, sizing, spacing, and brush used to measure and draw the text.
     pub style: VelloTextStyle,
+    /// The horizontal alignment of lines within the text layout.
     pub text_align: VelloTextAlign,
+    /// The maximum line width for wrapping in logical pixels. `None` leaves the width unconstrained.
     pub max_advance: Option<f32>,
 }
 
+/// Typography and glyph drawing settings shared by world and UI text.
 #[derive(Clone)]
 pub struct VelloTextStyle {
+    /// The font asset that supplies the family used to shape the text.
     pub font: Handle<VelloFont>,
+    /// The brush used to fill the glyphs.
     pub brush: vello::peniko::Brush,
+    /// The font size in text layout units.
     pub font_size: f32,
     /// Line height multiplier.
     pub line_height: f32,
@@ -46,6 +60,7 @@ pub struct VelloTextStyle {
     pub word_spacing: f32,
     /// Extra spacing between letters.
     pub letter_spacing: f32,
+    /// Optional variable font axis settings used when shaping the text.
     pub font_axes: VelloFontAxes,
 }
 

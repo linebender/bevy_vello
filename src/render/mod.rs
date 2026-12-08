@@ -30,6 +30,7 @@ pub(crate) mod prepare;
 
 pub(crate) use plugin::VelloRenderPlugin;
 
+/// Diagnostic paths for extracted entity counts and encoded scene statistics.
 pub mod diagnostics;
 
 /// A handle to the screen space render target shader.
@@ -48,6 +49,7 @@ pub struct VelloViewRendered(pub Entity);
 /// A canvas material, with a shader that samples a texture with view-independent UV coordinates.
 #[derive(AsBindGroup, TypePath, Asset, Clone)]
 pub struct VelloCanvasMaterial {
+    /// The image sampled by the canvas material shader.
     #[texture(0)]
     #[sampler(1)]
     pub texture: Handle<Image>,
@@ -92,10 +94,13 @@ impl Material2d for VelloCanvasMaterial {
     }
 }
 
+/// Render-world resource that shares a Vello renderer behind a mutex.
 #[derive(Resource, Deref, DerefMut)]
 pub struct VelloRenderer(Arc<Mutex<vello::Renderer>>);
 
 impl VelloRenderer {
+    /// Initialize a renderer on `device` using the CPU setting from `settings`.
+    /// All antialiasing modes are enabled so the mode can be selected when rendering.
     pub fn try_new(
         device: &vello::wgpu::Device,
         settings: &VelloRenderSettings,
@@ -145,6 +150,7 @@ impl FromWorld for VelloRenderer {
     }
 }
 
+/// Render-world resource that encodes Lottie frames into Vello scenes.
 #[derive(Resource, Deref, DerefMut, Default)]
 #[cfg(feature = "lottie")]
 pub struct VelatoRenderer(velato::Renderer);

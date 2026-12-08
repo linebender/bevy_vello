@@ -5,11 +5,14 @@
 //! - `lottie` - Enable Lottie (JSON) loading and rendering
 //! - `text` - Enable text loading and rendering
 
+/// Render Vello scenes in world space or Bevy UI.
 pub mod scene;
 
+/// Load SVG artwork and render it in world space or Bevy UI.
 #[cfg(feature = "svg")]
 pub mod svg;
 
+/// Load and play Lottie animations in world space or Bevy UI.
 #[cfg(feature = "lottie")]
 pub mod lottie;
 
