@@ -8,6 +8,8 @@ Subheadings to categorize changes are `added, changed, deprecated, removed, fixe
 
 -->
 
+The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
+
 ## [Unreleased]
 
 ## [0.15.0] - 2026-12-07
@@ -502,6 +504,7 @@ This release supports Bevy version 0.13 and has an [MSRV][] of 1.77.
 
 [@simbleau]: https://github.com/simbleau
 
+[Unreleased]: https://github.com/linebender/bevy_vello/compare/v0.15.0...HEAD
 [0.15.0]: https://github.com/linebender/bevy_vello/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/linebender/bevy_vello/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/linebender/bevy_vello/compare/v0.13.0...v0.13.1
