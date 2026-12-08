@@ -301,29 +301,26 @@ fn prepare_images(
         return;
     }
     // An inactive camera keeps the last published pixels and their alpha convention.
-    let use_target = |id: &AssetId<Image>, previously_direct: bool| {
+    let use_target = |id: &AssetId<Image>, image: &GpuImage, previously_direct: bool| {
         writers.0.get(id).copied().unwrap_or(previously_direct)
-            && images.get(*id).is_some_and(|image| {
-                image.view_format() == TextureFormat::Rgba8UnormSrgb
-                    && image.texture_descriptor.format.remove_srgb_suffix()
-                        == TextureFormat::Rgba8Unorm
-                    && image
-                        .texture_descriptor
-                        .usage
-                        .contains(TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT)
-            })
+            && image.view_format() == TextureFormat::Rgba8UnormSrgb
+            && image
+                .texture_descriptor
+                .usage
+                .contains(TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT)
     };
     let mut vello = renderer.lock().unwrap();
     cache.0.retain(|id, entry| {
         let was_direct = entry.source_binding.is_none();
         let keep = !renderer.is_changed()
-            && use_target(id, was_direct) == was_direct
             && sources
                 .brushes
                 .get(id)
                 .is_some_and(|brush| brush.data.id() == entry.brush.data.id())
             && images.get(*id).is_some_and(|img| {
-                img.texture.id() == entry.source && img.texture_view.id() == entry.source_view
+                img.texture.id() == entry.source
+                    && img.texture_view.id() == entry.source_view
+                    && use_target(id, img, was_direct) == was_direct
             });
         if !keep {
             vello.override_image(&entry.brush, None);
@@ -348,7 +345,7 @@ fn prepare_images(
             continue;
         }
         let entry = cache.0.entry(*id).or_insert_with(|| {
-            let (output, source_binding) = if use_target(id, false) {
+            let (output, source_binding) = if use_target(id, image, false) {
                 (image.texture_view.clone(), None)
             } else {
                 let texture = device.create_texture(&TextureDescriptor {
@@ -485,11 +482,7 @@ fn update_camera_image(
         }
         &cached.as_ref().unwrap().1
     };
-    let viewport = if direct {
-        camera.viewport.as_ref()
-    } else {
-        None
-    };
+    let viewport = camera.viewport.as_ref().filter(|_| direct);
     draw_conversion(
         ctx.command_encoder(),
         &image.output,

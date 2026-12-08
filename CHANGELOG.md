@@ -12,6 +12,10 @@ The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
 
 ## [Unreleased]
 
+### Added
+
+- Dedicated camera image brushes created with `VelloImages::camera_target` can skip one full-target render pass and one RGBA8 scratch texture per camera target.
+
 ## [0.15.0] - 2026-12-07
 
 This release supports Bevy 0.20 and Vello 0.12 and has an [MSRV][] of 1.97.1.
