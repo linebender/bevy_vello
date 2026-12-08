@@ -1,0 +1,10 @@
+[package]
+name = "penguin_crowd"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+bevy_vello = { path = "../../..", features = ["svg"] }
+bevy = { workspace = true, features = ["3d_bevy_render", "bevy_winit", "wayland", "x11"] }

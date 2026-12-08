@@ -5054,6 +5054,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "penguin_crowd"
+version = "0.15.0"
+dependencies = [
+ "bevy",
+ "bevy_vello",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
