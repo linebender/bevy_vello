@@ -70,7 +70,13 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
         },
     );
     if case == Case::CameraImage {
-        app.add_systems(Update, super::camera_image::flip_panels);
+        app.add_systems(
+            Update,
+            (
+                super::camera_image::flip_panels,
+                super::camera_image::render_once,
+            ),
+        );
     }
     app.add_systems(
         Update,

@@ -323,7 +323,7 @@ fn prepare_images(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     blit: Res<BlitPipeline>,
-    pipelines: Res<PipelineCache>,
+    mut pipelines: ResMut<PipelineCache>,
     mut specialized: ResMut<SpecializedRenderPipelines<BlitPipeline>>,
 ) {
     if sources.entries.is_empty() && cache.images.is_empty() {
@@ -346,6 +346,9 @@ fn prepare_images(
     let mut vello = renderer.lock().unwrap();
     cache.images.retain(|id, entry| {
         let was_direct = entry.source_binding.is_none();
+        if !cache.skips_bevy_blit.contains_key(id) {
+            entry.camera_binding = None;
+        }
         let keep = !renderer.is_changed()
             && sources
                 .entries
@@ -361,10 +364,6 @@ fn prepare_images(
         }
         keep
     });
-    let pipeline_id = specialized.specialize(&pipelines, &blit, conversion_key());
-    let Some(pipeline) = pipelines.get_render_pipeline(pipeline_id) else {
-        return;
-    };
     let mut encoder = None;
     for (id, registered) in &sources.entries {
         let brush = &registered.brush;
@@ -376,11 +375,26 @@ fn prepare_images(
         {
             continue;
         }
-        if cache.images.contains_key(id) && !changes.modified.contains(id) {
-            continue;
-        }
+        let direct = if let Some(entry) = cache.images.get(id) {
+            if !changes.modified.contains(id) {
+                continue;
+            }
+            entry.source_binding.is_none()
+        } else {
+            use_image_directly(id, image, false)
+        };
+        let pipeline = if direct {
+            None
+        } else {
+            let id = specialized.specialize(&pipelines, &blit, conversion_key());
+            pipelines.block_on_render_pipeline(id);
+            let Some(pipeline) = pipelines.get_render_pipeline(id) else {
+                continue;
+            };
+            Some(pipeline)
+        };
         let entry = cache.images.entry(*id).or_insert_with(|| {
-            let (output, source_binding) = if use_image_directly(id, image, false) {
+            let (output, source_binding) = if direct {
                 (image.texture_view.clone(), None)
             } else {
                 let texture = device.create_texture(&TextureDescriptor {
@@ -424,7 +438,7 @@ fn prepare_images(
                 camera_binding: None,
             }
         });
-        if let Some(binding) = &entry.source_binding {
+        if let (Some(pipeline), Some(binding)) = (pipeline, &entry.source_binding) {
             draw_conversion(
                 encoder.get_or_insert_with(|| device.create_command_encoder(&default())),
                 &entry.output,
@@ -457,7 +471,7 @@ fn update_camera_image(
     blit: Res<BlitPipeline>,
     mut conversions: Local<HashMap<(CompositingSpace, bool), CachedRenderPipelineId>>,
     mut cache: ResMut<ImageCache>,
-    pipelines: Res<PipelineCache>,
+    mut pipelines: ResMut<PipelineCache>,
     renderer: Res<VelloRenderer>,
     mut pending: ResMut<PendingImageWrite>,
     mut ctx: RenderContext,
@@ -495,6 +509,9 @@ fn update_camera_image(
         }
         pipelines.queue_render_pipeline(descriptor)
     });
+    // A producer can be active for just this frame. Finish compiling its first
+    // conversion before Bevy releases the current view.
+    pipelines.block_on_render_pipeline(pipeline);
     let Some(pipeline) = pipelines.get_render_pipeline(pipeline) else {
         return;
     };
@@ -503,10 +520,15 @@ fn update_camera_image(
     } else {
         output
     };
+    let redirected_binding;
     let binding = if let Some(binding) = &image.source_binding
         && image.source_view == input.id()
     {
         binding
+    } else if !direct {
+        // Screenshot redirection lasts one frame.
+        redirected_binding = blit.create_bind_group(ctx.render_device(), input, &pipelines);
+        &redirected_binding
     } else {
         let cached = &mut image.camera_binding;
         if cached.as_ref().is_none_or(|(id, _)| *id != input.id()) {

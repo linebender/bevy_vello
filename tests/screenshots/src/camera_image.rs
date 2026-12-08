@@ -1,7 +1,7 @@
 //! The two rows exercise ordinary and dedicated camera targets. Both mirror their
 //! source and display every frame, so a one-frame delay flips the colored panels.
 use bevy::{
-    camera::{CameraOutputMode, RenderTarget, visibility::RenderLayers},
+    camera::{CameraOutputMode, CompositingSpace, RenderTarget, visibility::RenderLayers},
     prelude::*,
     render::render_resource::TextureFormat,
 };
@@ -43,6 +43,28 @@ pub(super) fn setup(world: &mut World) {
         display.draw_image(&brush, kurbo::Affine::translate((-64., y)));
     }
 
+    // Use a distinct conversion pipeline for a camera that renders only once.
+    // Its white strip must still be visible when a later frame is captured.
+    let (target, brush) = world.resource_scope(|world, mut registry: Mut<VelloImages>| {
+        registry
+            .create_render_target(&mut world.resource_mut::<Assets<Image>>(), 64, 8)
+            .unwrap()
+    });
+    world.spawn((
+        Camera2d,
+        Camera {
+            order: -3,
+            clear_color: ClearColorConfig::Custom(Color::WHITE),
+            output_mode: CameraOutputMode::Skip,
+            ..default()
+        },
+        CompositingSpace::Linear,
+        OneFrameProducer,
+        target,
+        RenderLayers::layer(2),
+    ));
+    display.draw_image(&brush, kurbo::Affine::translate((-32., -80.)));
+
     let mut source = VelloScene2d::new();
     for (x, color) in [
         (-64., peniko::Color::from_rgba8(212, 88, 32, 128)),
@@ -64,4 +86,15 @@ pub(super) fn flip_panels(mut panels: Query<&mut Transform, With<VelloScene2d>>)
     for mut panel in &mut panels {
         panel.scale.x *= -1.;
     }
+}
+
+#[derive(Component)]
+pub(super) struct OneFrameProducer;
+
+pub(super) fn render_once(
+    mut producer: Single<&mut Camera, With<OneFrameProducer>>,
+    mut ran: Local<bool>,
+) {
+    producer.is_active = !*ran;
+    *ran = true;
 }
