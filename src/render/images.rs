@@ -7,7 +7,7 @@ use bevy::{
         schedule::{Core2d, Core3d},
         upscaling::upscaling,
     },
-    platform::collections::{HashMap, HashSet},
+    platform::collections::HashMap,
     prelude::*,
     render::{
         Render, RenderApp, RenderSystems,
@@ -31,8 +31,13 @@ use super::VelloRenderer;
 #[derive(Default, Clone, Resource, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
 pub struct VelloImages {
-    brushes: HashMap<AssetId<Image>, ImageData>,
-    direct_camera_outputs: HashSet<AssetId<Image>>,
+    entries: HashMap<AssetId<Image>, RegisteredImage>,
+}
+
+#[derive(Clone)]
+struct RegisteredImage {
+    brush: ImageData,
+    direct_camera_output: bool,
 }
 
 /// Reasons why a Bevy image cannot be registered as a Vello brush.
@@ -80,8 +85,7 @@ impl VelloImages {
             Image::new_target_texture(width, height, TextureFormat::Rgba8UnormSrgb, None);
         image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
         let handle = images.add(image);
-        let brush = self.register(&handle, images)?;
-        self.direct_camera_outputs.insert(handle.id());
+        let brush = self.register_image(&handle, images, true)?;
         Ok((RenderTarget::Image(handle.into()), brush))
     }
 
@@ -96,6 +100,15 @@ impl VelloImages {
         handle: &Handle<Image>,
         images: &Assets<Image>,
     ) -> Result<ImageData, VelloImageError> {
+        self.register_image(handle, images, false)
+    }
+
+    fn register_image(
+        &mut self,
+        handle: &Handle<Image>,
+        images: &Assets<Image>,
+        direct_camera_output: bool,
+    ) -> Result<ImageData, VelloImageError> {
         let image = images.get(handle).ok_or(VelloImageError::NotLoaded)?;
         let desc = &image.texture_descriptor;
         if !supported(desc) || !image.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) {
@@ -106,10 +119,11 @@ impl VelloImages {
         if width.max(height) > 8192 {
             return Err(VelloImageError::TooLarge { width, height });
         }
-        if let Some(brush) = self.brushes.get(&handle.id())
-            && (brush.width, brush.height) == (width, height)
+        let existing = self.entries.get(&handle.id());
+        if let Some(entry) = existing
+            && (entry.brush.width, entry.brush.height) == (width, height)
         {
-            return Ok(brush.clone());
+            return Ok(entry.brush.clone());
         }
         // A scene can be drawn before the GPU image is prepared, or after its
         // asset is removed. Vello then samples these transparent fallback pixels.
@@ -124,7 +138,14 @@ impl VelloImages {
             width,
             height,
         };
-        self.brushes.insert(handle.id(), brush.clone());
+        self.entries.insert(
+            handle.id(),
+            RegisteredImage {
+                brush: brush.clone(),
+                direct_camera_output: direct_camera_output
+                    || existing.is_some_and(|entry| entry.direct_camera_output),
+            },
+        );
         Ok(brush)
     }
 }
@@ -187,10 +208,9 @@ impl Plugin for VelloImagesPlugin {
 fn forget_removed(mut events: MessageReader<AssetEvent<Image>>, mut images: ResMut<VelloImages>) {
     for event in events.read() {
         if let AssetEvent::Removed { id } = event
-            && images.brushes.contains_key(id)
+            && images.entries.contains_key(id)
         {
-            images.brushes.remove(id);
-            images.direct_camera_outputs.remove(id);
+            images.entries.remove(id);
         }
     }
 }
@@ -201,9 +221,16 @@ fn prepare_render_targets(
     images: Res<RenderAssets<GpuImage>>,
     mut cache: ResMut<ImageCache>,
     mut attachments: ResMut<ViewTargetAttachments>,
+    mut has_direct_outputs: Local<bool>,
 ) {
     cache.skips_bevy_blit.clear();
-    if sources.direct_camera_outputs.is_empty() {
+    if sources.is_changed() {
+        *has_direct_outputs = sources
+            .entries
+            .values()
+            .any(|entry| entry.direct_camera_output);
+    }
+    if !*has_direct_outputs {
         return;
     }
     for camera in &cameras {
@@ -211,7 +238,11 @@ fn prepare_render_targets(
             continue;
         };
         let id = image.handle.id();
-        if !sources.direct_camera_outputs.contains(&id) {
+        if !sources
+            .entries
+            .get(&id)
+            .is_some_and(|entry| entry.direct_camera_output)
+        {
             continue;
         }
         let skip = matches!(camera.output_mode, CameraOutputMode::Skip);
@@ -295,7 +326,7 @@ fn prepare_images(
     pipelines: Res<PipelineCache>,
     mut specialized: ResMut<SpecializedRenderPipelines<BlitPipeline>>,
 ) {
-    if sources.brushes.is_empty() && cache.images.is_empty() {
+    if sources.entries.is_empty() && cache.images.is_empty() {
         return;
     }
     let cache = cache.into_inner();
@@ -317,9 +348,9 @@ fn prepare_images(
         let was_direct = entry.source_binding.is_none();
         let keep = !renderer.is_changed()
             && sources
-                .brushes
+                .entries
                 .get(id)
-                .is_some_and(|brush| brush.data.id() == entry.brush.data.id())
+                .is_some_and(|registered| registered.brush.data.id() == entry.brush.data.id())
             && images.get(*id).is_some_and(|img| {
                 img.texture.id() == entry.source
                     && img.texture_view.id() == entry.source_view
@@ -335,7 +366,8 @@ fn prepare_images(
         return;
     };
     let mut encoder = None;
-    for (id, brush) in &sources.brushes {
+    for (id, registered) in &sources.entries {
+        let brush = &registered.brush;
         let Some(image) = images.get(*id) else {
             continue;
         };
@@ -559,6 +591,39 @@ mod tests {
         let resized = images.register(&handle, &assets).unwrap();
         assert_eq!((resized.width, resized.height), (2, 2));
         assert_ne!(first.data.id(), resized.data.id());
+    }
+
+    #[test]
+    fn direct_output_registration_survives_resize_and_ends_on_removal() {
+        let mut assets = Assets::default();
+        let mut registry = VelloImages::default();
+        let (RenderTarget::Image(target), _) =
+            registry.create_render_target(&mut assets, 4, 4).unwrap()
+        else {
+            panic!("expected an image target");
+        };
+        assets.get_mut(&target.handle).unwrap().resize(Extent3d {
+            width: 2,
+            height: 2,
+            depth_or_array_layers: 1,
+        });
+        registry.register(&target.handle, &assets).unwrap();
+        let id = target.handle.id();
+        assert!(registry.entries[&id].direct_camera_output);
+
+        let mut app = App::new();
+        app.insert_resource(registry)
+            .add_message::<AssetEvent<Image>>()
+            .add_systems(Update, forget_removed);
+        app.world_mut()
+            .write_message(AssetEvent::<Image>::Removed { id });
+        app.update();
+        assert!(
+            !app.world()
+                .resource::<VelloImages>()
+                .entries
+                .contains_key(&id)
+        );
     }
 
     #[test]
