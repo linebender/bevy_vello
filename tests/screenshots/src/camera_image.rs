@@ -13,7 +13,7 @@ pub(super) fn setup(world: &mut World) {
         let (target, brush) = world.resource_scope(|world, mut registry: Mut<VelloImages>| {
             let mut images = world.resource_mut::<Assets<Image>>();
             if direct {
-                registry.camera_target(&mut images, 128, 64).unwrap()
+                registry.create_render_target(&mut images, 128, 64).unwrap()
             } else {
                 let handle = images.add(Image::new_target_texture(
                     128,

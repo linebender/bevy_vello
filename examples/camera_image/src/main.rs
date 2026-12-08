@@ -29,7 +29,9 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
     mut registry: ResMut<VelloImages>,
 ) {
-    let (target, live) = registry.camera_target(&mut images, 192, 128).unwrap();
+    let (target, live) = registry
+        .create_render_target(&mut images, 192, 128)
+        .unwrap();
     commands.spawn((
         VelloView,
         Camera {
