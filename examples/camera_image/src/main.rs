@@ -1,9 +1,8 @@
 //! Draw a live view of a rotating Vello shape using a camera target as an image brush.
 use bevy::{
-    camera::{RenderTarget, visibility::RenderLayers},
+    camera::{CameraOutputMode, visibility::RenderLayers},
     camera_controller::pan_camera::{PanCamera, PanCameraPlugin},
     prelude::*,
-    render::render_resource::TextureFormat,
 };
 use bevy_vello::{VelloPlugin, prelude::*};
 
@@ -30,21 +29,16 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
     mut registry: ResMut<VelloImages>,
 ) {
-    let target = images.add(Image::new_target_texture(
-        192,
-        128,
-        TextureFormat::Bgra8UnormSrgb,
-        None,
-    ));
-    let live = registry.register(&target, &images).unwrap();
+    let (target, live) = registry.camera_target(&mut images, 192, 128).unwrap();
     commands.spawn((
         VelloView,
         Camera {
             order: -1,
+            output_mode: CameraOutputMode::Skip,
             clear_color: ClearColorConfig::Custom(Color::srgb(0.08, 0.12, 0.2)),
             ..default()
         },
-        RenderTarget::Image(target.into()),
+        target,
         RenderLayers::layer(1),
     ));
     let mut spinner = VelloScene2d::new();

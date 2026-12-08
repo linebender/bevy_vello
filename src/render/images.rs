@@ -1,13 +1,13 @@
 //! Use Bevy image assets as brushes in Vello scenes.
 use bevy::{
     asset::{RenderAssetUsages, load_internal_asset, uuid_handle},
-    camera::{CameraOutputMode, CompositingSpace, NormalizedRenderTarget},
+    camera::{CameraOutputMode, CompositingSpace, NormalizedRenderTarget, RenderTarget},
     core_pipeline::{
         blit::{BlitPipeline, BlitPipelineKey},
         schedule::{Core2d, Core3d},
         upscaling::upscaling,
     },
-    platform::collections::HashMap,
+    platform::collections::{HashMap, HashSet},
     prelude::*,
     render::{
         Render, RenderApp, RenderSystems,
@@ -16,8 +16,11 @@ use bevy::{
         render_asset::{ExtractedAssets, RenderAssets},
         render_resource::*,
         renderer::{CurrentView, FlushCommands, RenderContext, RenderDevice, RenderQueue},
-        texture::GpuImage,
-        view::{ResolvedCompositingSpace, ViewTarget},
+        texture::{GpuImage, OutputColorAttachment},
+        view::{
+            ResolvedCompositingSpace, ViewTarget, ViewTargetAttachments, prepare_view_attachments,
+            prepare_view_targets,
+        },
     },
 };
 use vello::peniko::{ImageAlphaType, ImageData, ImageFormat};
@@ -27,7 +30,10 @@ use super::VelloRenderer;
 /// Registry of Bevy image assets used by Vello scenes.
 #[derive(Default, Clone, Resource, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
-pub struct VelloImages(HashMap<AssetId<Image>, ImageData>);
+pub struct VelloImages {
+    brushes: HashMap<AssetId<Image>, ImageData>,
+    camera_targets: HashSet<AssetId<Image>>,
+}
 
 /// Reasons why a Bevy image cannot be registered as a Vello brush.
 #[derive(Debug, thiserror::Error)]
@@ -52,6 +58,33 @@ pub enum VelloImageError {
 }
 
 impl VelloImages {
+    /// Create a dedicated camera target and its Vello brush. Use one producer camera,
+    /// with a lower order than the Vello view that draws the brush. Set its
+    /// `Camera::output_mode` to [`CameraOutputMode::Skip`] to replace Bevy's final
+    /// blit with a single pass that writes straight-alpha sRGB directly to the target.
+    /// Vello copies that target into its atlas. Standard camera writes keep using
+    /// the normal conversion path, including their output blending and viewport.
+    pub fn camera_target(
+        &mut self,
+        images: &mut Assets<Image>,
+        width: u32,
+        height: u32,
+    ) -> Result<(RenderTarget, ImageData), VelloImageError> {
+        if width == 0 || height == 0 {
+            return Err(VelloImageError::UnsupportedImage);
+        }
+        if width.max(height) > 8192 {
+            return Err(VelloImageError::TooLarge { width, height });
+        }
+        let mut image =
+            Image::new_target_texture(width, height, TextureFormat::Rgba8UnormSrgb, None);
+        image.texture_descriptor.usage |= TextureUsages::COPY_SRC;
+        let handle = images.add(image);
+        let brush = self.register(&handle, images)?;
+        self.camera_targets.insert(handle.id());
+        Ok((RenderTarget::Image(handle.into()), brush))
+    }
+
     /// Return a brush for `Scene::draw_image`. Keep the source handle alive while drawing.
     /// Static images may be linear or sRGB and must use straight alpha. The brush follows pixel
     /// updates. Register again and rebuild the scene if the image dimensions change.
@@ -73,7 +106,7 @@ impl VelloImages {
         if width.max(height) > 8192 {
             return Err(VelloImageError::TooLarge { width, height });
         }
-        if let Some(brush) = self.0.get(&handle.id())
+        if let Some(brush) = self.brushes.get(&handle.id())
             && (brush.width, brush.height) == (width, height)
         {
             return Ok(brush.clone());
@@ -91,7 +124,7 @@ impl VelloImages {
             width,
             height,
         };
-        self.0.insert(handle.id(), brush.clone());
+        self.brushes.insert(handle.id(), brush.clone());
         Ok(brush)
     }
 }
@@ -128,6 +161,15 @@ impl Plugin for VelloImagesPlugin {
         if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
             render_app
                 .init_resource::<ImageCache>()
+                .init_resource::<CameraWriters>()
+                .add_systems(
+                    Render,
+                    prepare_camera_outputs
+                        .in_set(RenderSystems::PrepareViews)
+                        .after(prepare_view_attachments)
+                        .after(bevy::render::render_asset::prepare_assets::<GpuImage>)
+                        .before(prepare_view_targets),
+                )
                 .init_resource::<PendingImageWrite>()
                 .add_systems(Core2d, update_camera_image.after(upscaling))
                 .add_systems(Core3d, update_camera_image.after(upscaling))
@@ -146,9 +188,45 @@ impl Plugin for VelloImagesPlugin {
 fn forget_removed(mut events: MessageReader<AssetEvent<Image>>, mut images: ResMut<VelloImages>) {
     for event in events.read() {
         if let AssetEvent::Removed { id } = event
-            && images.0.contains_key(id)
+            && images.brushes.contains_key(id)
         {
-            images.0.remove(id);
+            images.brushes.remove(id);
+            images.camera_targets.remove(id);
+        }
+    }
+}
+
+// True if every active camera targeting this dedicated image skips Bevy's final blit.
+#[derive(Default, Resource)]
+struct CameraWriters(HashMap<AssetId<Image>, bool>);
+
+fn prepare_camera_outputs(
+    sources: Res<VelloImages>,
+    cameras: Query<&ExtractedCamera>,
+    images: Res<RenderAssets<GpuImage>>,
+    mut writers: ResMut<CameraWriters>,
+    mut attachments: ResMut<ViewTargetAttachments>,
+) {
+    writers.0.clear();
+    if sources.camera_targets.is_empty() {
+        return;
+    }
+    for camera in &cameras {
+        let Some(target @ NormalizedRenderTarget::Image(image)) = &camera.target else {
+            continue;
+        };
+        let id = image.handle.id();
+        if !sources.camera_targets.contains(&id) {
+            continue;
+        }
+        let skip = matches!(camera.output_mode, CameraOutputMode::Skip);
+        *writers.0.entry(id).or_insert(true) &= skip;
+        // Bevy omits the output attachment for Skip, but a camera with a clear
+        // color still needs one to get a ViewTarget. Respect screenshot redirection.
+        if skip && let Some(gpu_image) = images.get(id) {
+            attachments.entry(target.clone()).or_insert_with(|| {
+                OutputColorAttachment::new(gpu_image.texture_view.clone(), gpu_image.view_format())
+            });
         }
     }
 }
@@ -160,34 +238,40 @@ struct CachedImage {
     brush: ImageData,
     source: TextureId,
     source_view: TextureViewId,
-    binding: BindGroup,
+    // Absent when the image asset itself is the atlas source.
+    source_binding: Option<BindGroup>,
     output: TextureView,
+    camera_binding: Option<(TextureViewId, BindGroup)>,
 }
 
-impl CachedImage {
-    fn convert(
-        &self,
-        encoder: &mut CommandEncoder,
-        pipeline: &RenderPipeline,
-        binding: &BindGroup,
-    ) {
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("convert Bevy image for Vello"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                view: &self.output,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations {
-                    load: LoadOp::Clear(vello::wgpu::Color::TRANSPARENT),
-                    store: StoreOp::Store,
-                },
-            })],
-            ..default()
-        });
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, binding, &[]);
-        pass.draw(0..3, 0..1);
+fn draw_conversion(
+    encoder: &mut CommandEncoder,
+    output: &TextureView,
+    pipeline: &RenderPipeline,
+    binding: &BindGroup,
+    viewport: Option<&bevy::camera::Viewport>,
+) {
+    let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+        label: Some("convert Bevy image for Vello"),
+        color_attachments: &[Some(RenderPassColorAttachment {
+            view: output,
+            depth_slice: None,
+            resolve_target: None,
+            ops: Operations {
+                load: LoadOp::Clear(vello::wgpu::Color::TRANSPARENT),
+                store: StoreOp::Store,
+            },
+        })],
+        ..default()
+    });
+    if let Some(viewport) = viewport {
+        let pos = viewport.physical_position;
+        let size = viewport.physical_size;
+        pass.set_scissor_rect(pos.x, pos.y, size.x, size.y);
     }
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(0, binding, &[]);
+    pass.draw(0..3, 0..1);
 }
 
 fn conversion_key() -> BlitPipelineKey {
@@ -202,6 +286,7 @@ fn conversion_key() -> BlitPipelineKey {
 #[allow(clippy::too_many_arguments)]
 fn prepare_images(
     sources: Res<VelloImages>,
+    writers: Res<CameraWriters>,
     images: Res<RenderAssets<GpuImage>>,
     changes: Res<ExtractedAssets<GpuImage>>,
     renderer: Res<VelloRenderer>,
@@ -212,14 +297,29 @@ fn prepare_images(
     pipelines: Res<PipelineCache>,
     mut specialized: ResMut<SpecializedRenderPipelines<BlitPipeline>>,
 ) {
-    if sources.0.is_empty() && cache.0.is_empty() {
+    if sources.brushes.is_empty() && cache.0.is_empty() {
         return;
     }
+    // An inactive camera keeps the last published pixels and their alpha convention.
+    let use_target = |id: &AssetId<Image>, previously_direct: bool| {
+        writers.0.get(id).copied().unwrap_or(previously_direct)
+            && images.get(*id).is_some_and(|image| {
+                image.view_format() == TextureFormat::Rgba8UnormSrgb
+                    && image.texture_descriptor.format.remove_srgb_suffix()
+                        == TextureFormat::Rgba8Unorm
+                    && image
+                        .texture_descriptor
+                        .usage
+                        .contains(TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT)
+            })
+    };
     let mut vello = renderer.lock().unwrap();
     cache.0.retain(|id, entry| {
+        let was_direct = entry.source_binding.is_none();
         let keep = !renderer.is_changed()
+            && use_target(id, was_direct) == was_direct
             && sources
-                .0
+                .brushes
                 .get(id)
                 .is_some_and(|brush| brush.data.id() == entry.brush.data.id())
             && images.get(*id).is_some_and(|img| {
@@ -235,7 +335,7 @@ fn prepare_images(
         return;
     };
     let mut encoder = None;
-    for (id, brush) in &sources.0 {
+    for (id, brush) in &sources.brushes {
         let Some(image) = images.get(*id) else {
             continue;
         };
@@ -248,31 +348,36 @@ fn prepare_images(
             continue;
         }
         let entry = cache.0.entry(*id).or_insert_with(|| {
-            let texture = device.create_texture(&TextureDescriptor {
-                label: Some("Vello raster image"),
-                size: image.texture_descriptor.size,
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format: TextureFormat::Rgba8Unorm,
-                usage: TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT,
-                view_formats: &[TextureFormat::Rgba8UnormSrgb],
-            });
-            let output = texture.create_view(&TextureViewDescriptor {
-                format: Some(TextureFormat::Rgba8UnormSrgb),
-                ..default()
-            });
-            let input = image.texture.create_view(&TextureViewDescriptor {
-                dimension: Some(TextureViewDimension::D2),
-                format: Some(image.view_format()),
-                mip_level_count: Some(1),
-                ..default()
-            });
-            let binding = blit.create_bind_group(&device, &input, &pipelines);
+            let (output, source_binding) = if use_target(id, false) {
+                (image.texture_view.clone(), None)
+            } else {
+                let texture = device.create_texture(&TextureDescriptor {
+                    label: Some("Vello raster image"),
+                    size: image.texture_descriptor.size,
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: TextureDimension::D2,
+                    format: TextureFormat::Rgba8Unorm,
+                    usage: TextureUsages::COPY_SRC | TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[TextureFormat::Rgba8UnormSrgb],
+                });
+                let output = texture.create_view(&TextureViewDescriptor {
+                    format: Some(TextureFormat::Rgba8UnormSrgb),
+                    ..default()
+                });
+                let input = image.texture.create_view(&TextureViewDescriptor {
+                    dimension: Some(TextureViewDimension::D2),
+                    format: Some(image.view_format()),
+                    mip_level_count: Some(1),
+                    ..default()
+                });
+                let binding = blit.create_bind_group(&device, &input, &pipelines);
+                (output, Some(binding))
+            };
             vello.override_image(
                 brush,
                 Some(vello::wgpu::TexelCopyTextureInfoBase {
-                    texture: (*texture).clone(),
+                    texture: output.texture().clone(),
                     mip_level: 0,
                     origin: Origin3d::ZERO,
                     aspect: TextureAspect::All,
@@ -282,15 +387,20 @@ fn prepare_images(
                 brush: brush.clone(),
                 source: image.texture.id(),
                 source_view: image.texture_view.id(),
-                binding,
+                source_binding,
                 output,
+                camera_binding: None,
             }
         });
-        entry.convert(
-            encoder.get_or_insert_with(|| device.create_command_encoder(&default())),
-            pipeline,
-            &entry.binding,
-        );
+        if let Some(binding) = &entry.source_binding {
+            draw_conversion(
+                encoder.get_or_insert_with(|| device.create_command_encoder(&default())),
+                &entry.output,
+                pipeline,
+                binding,
+                None,
+            );
+        }
         vello.mark_override_image_dirty(brush);
     }
     if let Some(encoder) = encoder {
@@ -313,8 +423,8 @@ fn update_camera_image(
         Option<&ResolvedCompositingSpace>,
     )>,
     blit: Res<BlitPipeline>,
-    mut conversions: Local<HashMap<CompositingSpace, CachedRenderPipelineId>>,
-    cache: Res<ImageCache>,
+    mut conversions: Local<HashMap<(CompositingSpace, bool), CachedRenderPipelineId>>,
+    mut cache: ResMut<ImageCache>,
     pipelines: Res<PipelineCache>,
     renderer: Res<VelloRenderer>,
     mut pending: ResMut<PendingImageWrite>,
@@ -326,22 +436,26 @@ fn update_camera_image(
     let Some(NormalizedRenderTarget::Image(target)) = &camera.target else {
         return;
     };
-    if matches!(camera.output_mode, CameraOutputMode::Skip) {
-        return;
-    }
-    let Some(image) = cache.0.get(&target.handle.id()) else {
+    let Some(image) = cache.0.get_mut(&target.handle.id()) else {
         return;
     };
+    let direct = image.source_binding.is_none();
+    if matches!(camera.output_mode, CameraOutputMode::Skip) != direct {
+        return;
+    }
     // Screenshot capture temporarily replaces the output attachment.
     let Some(output) = view_target.out_texture() else {
         return;
     };
     let space = ResolvedCompositingSpace::space(space).unwrap_or(CompositingSpace::Linear);
-    let pipeline = *conversions.entry(space).or_insert_with(|| {
+    let pipeline = *conversions.entry((space, direct)).or_insert_with(|| {
         let mut descriptor = blit.specialize(conversion_key());
         let fragment = descriptor.fragment.as_mut().unwrap();
         fragment.shader = CAMERA_SHADER;
         fragment.entry_point = Some("fragment".into());
+        if direct {
+            fragment.shader_defs.push("CAMERA_MAIN_TEXTURE".into());
+        }
         match space {
             CompositingSpace::Srgb => fragment.shader_defs.push("CAMERA_SRGB".into()),
             CompositingSpace::Oklab => fragment.shader_defs.push("CAMERA_OKLAB".into()),
@@ -352,14 +466,42 @@ fn update_camera_image(
     let Some(pipeline) = pipelines.get_render_pipeline(pipeline) else {
         return;
     };
-    let redirected;
-    let binding = if image.source_view == output.id() {
-        &image.binding
+    let input = if direct {
+        view_target.main_texture_view()
     } else {
-        redirected = blit.create_bind_group(ctx.render_device(), output, &pipelines);
-        &redirected
+        output
     };
-    image.convert(ctx.command_encoder(), pipeline, binding);
+    let binding = if let Some(binding) = &image.source_binding
+        && image.source_view == input.id()
+    {
+        binding
+    } else {
+        let cached = &mut image.camera_binding;
+        if cached.as_ref().is_none_or(|(id, _)| *id != input.id()) {
+            *cached = Some((
+                input.id(),
+                blit.create_bind_group(ctx.render_device(), input, &pipelines),
+            ));
+        }
+        &cached.as_ref().unwrap().1
+    };
+    let viewport = if direct {
+        camera.viewport.as_ref()
+    } else {
+        None
+    };
+    draw_conversion(
+        ctx.command_encoder(),
+        &image.output,
+        pipeline,
+        binding,
+        viewport,
+    );
+    // Bevy captures a target through a temporary attachment and copies it back later.
+    // Keep both the current-frame atlas source and the screenshot up to date.
+    if direct && image.source_view != output.id() {
+        draw_conversion(ctx.command_encoder(), output, pipeline, binding, viewport);
+    }
     renderer
         .lock()
         .unwrap()
@@ -382,6 +524,21 @@ fn submit_image_writes(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn camera_target_rejects_invalid_dimensions_before_allocating() {
+        let mut images = Assets::default();
+        let mut registry = VelloImages::default();
+        assert!(matches!(
+            registry.camera_target(&mut images, 0, 4),
+            Err(VelloImageError::UnsupportedImage)
+        ));
+        assert!(matches!(
+            registry.camera_target(&mut images, 4, 8193),
+            Err(VelloImageError::TooLarge { .. })
+        ));
+        assert!(images.is_empty());
+    }
 
     #[test]
     fn registration_reuses_a_brush_until_its_dimensions_change() {
