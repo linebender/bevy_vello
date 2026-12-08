@@ -20,8 +20,6 @@ Contributors should disclose LLM-generated content ahead of time. See the [Lineb
 
 ## Preparing a release
 
-After a push to `main`, **Prepare bevy_vello release** uses git-cliff to calculate the next version from Conventional Commits since `.github/release-base`. It uses release-plz to update the workspace version and keeps one release PR up to date. The release PR generates changelog bullets from squash commit titles. Write the title description as a release note for users. Features go under Added, fixes under Fixed, and other release-triggering changes under Changed. Use the scope `deprecation`, `removal`, or `security` for the corresponding changelog section. The six types listed in `no_increment_regex` are omitted.
+Write PR titles as release notes for users. The release workflow uses squash commit titles to update the version and changelog in a release PR. Use the scope `deprecation`, `removal`, or `security` when applicable.
 
-Review the generated changelog entries and the README compatibility table before merging. Publishing the crate and tagging the release remain maintainer steps.
-
-The workflow uses GitHub’s built-in token. On a generated or refreshed release PR, a maintainer with write access can select **Approve workflows to run** to start CI. Maintainers can also run the workflow manually on `main`.
+On the release PR, select **Approve workflows to run** to start CI. Review the changelog and README compatibility table, then merge, publish the crate, and tag the release.
