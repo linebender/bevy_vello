@@ -20,6 +20,4 @@ Contributors should disclose LLM-generated content ahead of time. See the [Lineb
 
 ## Preparing a release
 
-Write PR titles as release notes for users. Release-plz uses squash commit titles to prepare the next version and changelog. Use the scope `deprecation`, `removal`, or `security` when applicable.
-
-On the release PR, select **Approve workflows to run** to start CI. Review the changelog and README compatibility table, then merge, publish the crate, and tag the release.
+[release-plz](https://release-plz.dev/) automatically opens release PRs. Write PR titles as release notes for users. Every PR is squash-merged with its title as the commit subject, so release-plz uses those titles to determine the next version and generate changelog entries. Use the scope `deprecation`, `removal`, or `security` when applicable.
