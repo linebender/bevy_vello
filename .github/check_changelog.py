@@ -20,6 +20,12 @@ def unreleased_entries(markdown):
     return entries
 
 
+# The separate PR title check validates Conventional Commits syntax.
+title = re.match(r"^(?P<type>[a-z]+)(?:\([^)]*\))?(?P<breaking>!)?: ", sys.argv[2])
+if not title or not (title["breaking"] or title["type"] in {"feat", "fix", "revert"}):
+    print("This PR title does not require a changelog entry.")
+    sys.exit(0)
+
 base = subprocess.check_output(
     ["git", "show", f"{sys.argv[1]}:CHANGELOG.md"], encoding="utf-8"
 )

@@ -12,10 +12,6 @@ The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
 
 ## [Unreleased]
 
-### Changed
-
-- Contributors must include a changelog entry with every pull request.
-
 ## [0.15.0] - 2026-12-07
 
 This release supports Bevy 0.20 and Vello 0.12 and has an [MSRV][] of 1.97.1.

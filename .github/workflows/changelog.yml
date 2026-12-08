@@ -11,6 +11,8 @@ permissions:
 jobs:
   changelog:
     name: Changelog entry
+    # Each PR is checked before queuing. A merge group has no PR title.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,5 +23,6 @@ jobs:
 
       - name: Check unreleased entries
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: python3 .github/check_changelog.py "$BASE_SHA"
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .github/check_changelog.py "$BASE_SHA" "$PR_TITLE"
