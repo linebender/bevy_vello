@@ -68,7 +68,7 @@ impl Plugin for VelloRenderPlugin {
             .add_systems(
                 Render,
                 (systems::sort_render_items, composite::prepare_canvases)
-                    .in_set(RenderSystems::PrepareBindGroups)
+                    .in_set(RenderSystems::Queue)
                     .run_if(resource_exists::<RenderDevice>),
             )
             .add_systems(
@@ -93,5 +93,6 @@ impl Plugin for VelloRenderPlugin {
             return;
         };
         render_app.init_resource::<VelloRenderer>();
+        super::ui::register(render_app);
     }
 }

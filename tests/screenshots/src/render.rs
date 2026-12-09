@@ -135,6 +135,36 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
             ));
             font
         }
+        Case::UiStack => {
+            // Sibling order puts the first SVG above the background. ZIndex puts
+            // the second SVG above the blue overlay even though it is spawned first.
+            let svg = bevy_vello::integrations::svg::load_svg_from_str(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="lime"/></svg>"#,
+            ).unwrap();
+            let handle = world.resource_mut::<Assets<VelloSvg>>().add(svg);
+            let node = |left, width| Node {
+                position_type: PositionType::Absolute,
+                left: px(left),
+                top: px(64.),
+                width: px(width),
+                height: px(64.),
+                ..default()
+            };
+            let camera = world
+                .spawn((VelloView, RenderTarget::Image(target.into())))
+                .id();
+            world.spawn((
+                UiTargetCamera(camera),
+                Node::default(),
+                children![
+                    (node(0., 256.), BackgroundColor(Color::srgb(1., 0., 0.))),
+                    (node(32., 64.), UiVelloSvg(handle.clone())),
+                    (node(160., 64.), UiVelloSvg(handle), ZIndex(1)),
+                    (node(64., 128.), BackgroundColor(Color::srgb(0., 0., 1.))),
+                ],
+            ));
+            return camera;
+        }
         Case::SvgTiger => {
             let svg = server.load("Ghostscript_Tiger.svg");
             let id = svg.id().untyped();

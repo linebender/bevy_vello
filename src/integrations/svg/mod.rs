@@ -26,6 +26,9 @@ pub struct VelloSvg2d(pub Handle<VelloSvg>);
 
 /// A renderable SVG that may be used in Bevy UI.
 ///
+/// With Bevy UI rendering enabled, the SVG occupies the image slot in its node’s stacking order.
+/// Both sibling order and `ZIndex` apply when mixing SVGs and native UI.
+///
 /// ### Object fit
 /// The image will preserve the aspect ratio, and fits the image inside the container, without cutting - will leave empty space if needed.
 #[derive(

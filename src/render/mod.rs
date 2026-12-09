@@ -24,6 +24,7 @@ mod composite;
 pub mod images;
 mod plugin;
 mod systems;
+mod ui;
 
 pub(crate) mod extract;
 pub(crate) mod prepare;
@@ -235,7 +236,7 @@ pub(crate) enum VelloUiRenderItem {
 #[derive(Resource, Default)]
 pub(crate) struct VelloRenderQueue {
     world: Vec<(f32, VelloWorldRenderItem)>,
-    ui: Vec<(u32, VelloUiRenderItem)>,
+    ui: Vec<(bevy::math::FloatOrd, VelloUiRenderItem)>,
 }
 
 #[derive(Resource, Default, Deref, DerefMut)]
