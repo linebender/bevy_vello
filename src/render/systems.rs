@@ -312,7 +312,7 @@ pub fn render_frame(
         }
     }
 
-    // Without Bevy's UI renderer the camera composite carries UI as well.
+    // Ui Renderables
     let fallback = [render_queue.ui.len()];
     let ends = if canvas.ui.ends.is_empty() {
         &fallback[..]
