@@ -25,6 +25,22 @@ Quickstart to run an example:
 cargo run -p <example name>
 ```
 
+## UI stacking
+
+By default, Vello UI nodes draw in Bevy's computed stack order on the camera's shared Vello canvas. Native Bevy UI draws above that canvas. To place native UI between Vello nodes, enable interleaving when adding the plugin:
+
+```rust
+use bevy::prelude::*;
+use bevy_vello::{VelloPlugin, VelloUiStacking};
+
+app.add_plugins(VelloPlugin {
+    ui_stacking: VelloUiStacking::Interleaved,
+    ..default()
+});
+```
+
+In interleaved mode, consecutive Vello draws share a viewport-sized texture. Each native draw that separates two runs of Vello draws adds another texture and Vello render, even when the nodes occupy different parts of the screen.
+
 ## Bevy version support
 
 | Bevy | bevy_vello | Vello | vello_svg (SVG) | Velato (Lottie) | Parley (text) |

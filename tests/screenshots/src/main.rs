@@ -36,6 +36,7 @@ enum Case {
     TextStyled,
     SvgTiger,
     UiStack,
+    UiStackDefault,
     LottieTiger,
     Scene,
     CameraImage,

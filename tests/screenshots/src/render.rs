@@ -22,6 +22,13 @@ use super::Case;
 
 pub fn run(case: Case, output: PathBuf) -> AppExit {
     let mut app = App::new();
+    let mut vello = VelloPlugin {
+        canvas_render_layers: layered_cube::layers().with(0),
+        ..default()
+    };
+    if case == Case::UiStack {
+        vello.ui_stacking = VelloUiStacking::Interleaved;
+    }
     app.add_plugins(
         DefaultPlugins
             .set(AssetPlugin {
@@ -41,13 +48,7 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
                 ..default()
             }),
     )
-    .add_plugins((
-        bevy::app::ScheduleRunnerPlugin::default(),
-        VelloPlugin {
-            canvas_render_layers: layered_cube::layers().with(0),
-            ..default()
-        },
-    ));
+    .add_plugins((bevy::app::ScheduleRunnerPlugin::default(), vello));
 
     let world = app.world_mut();
     let size = if case == Case::LayeredCube { 512 } else { 256 };
@@ -135,7 +136,7 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
             ));
             font
         }
-        Case::UiStack => {
+        Case::UiStack | Case::UiStackDefault => {
             // Sibling order puts the first SVG above the background. ZIndex puts
             // the second SVG above the blue overlay even though it is spawned first.
             let svg = bevy_vello::integrations::svg::load_svg_from_str(
