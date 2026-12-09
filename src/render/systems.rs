@@ -1,5 +1,3 @@
-#[cfg(feature = "text")]
-use bevy::render::render_asset::RenderAssets;
 use bevy::{
     prelude::*,
     render::renderer::{CurrentView, RenderDevice, RenderQueue},
@@ -195,7 +193,6 @@ pub fn render_frame(
     current: Res<CurrentView>,
     mut last_images: Local<bevy::platform::collections::HashSet<u64>>,
     canvases: Query<&super::composite::ViewCanvas, With<VelloView>>,
-    #[cfg(feature = "text")] font_render_assets: Res<RenderAssets<VelloFont>>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     renderer: Res<VelloRenderer>,
@@ -290,22 +287,21 @@ pub fn render_frame(
                 affine,
                 item:
                     ExtractedVelloText2d {
-                        text, text_anchor, ..
+                        layout,
+                        brush,
+                        text_anchor,
+                        ..
                     },
             } => {
-                if let Some(font) = font_render_assets.get(text.style.font.id()) {
-                    font.render(
-                        &mut scene_buffer,
-                        *affine,
-                        &text.value,
-                        &text.style,
-                        text.text_align,
-                        text.max_advance,
-                        *text_anchor,
-                        None,
-                        None,
-                    );
-                }
+                VelloFont::render_layout(
+                    &mut scene_buffer,
+                    *affine,
+                    layout,
+                    brush,
+                    *text_anchor,
+                    None,
+                    None,
+                );
             }
         }
     }
@@ -422,27 +418,24 @@ pub fn render_frame(
                 affine,
                 item:
                     ExtractedUiVelloText {
-                        text,
+                        layout,
+                        brush,
                         text_anchor,
                         ui_node,
                         ui_render_target,
                         ..
                     },
             } => {
-                if let Some(font) = font_render_assets.get(text.style.font.id()) {
-                    let logical_size = ui_node.size() / ui_render_target.scale_factor();
-                    font.render(
-                        &mut scene_buffer,
-                        *affine,
-                        &text.value,
-                        &text.style,
-                        text.text_align,
-                        text.max_advance,
-                        *text_anchor,
-                        Some(logical_size),
-                        clip_bounds,
-                    );
-                }
+                let logical_size = ui_node.size() / ui_render_target.scale_factor();
+                VelloFont::render_layout(
+                    &mut scene_buffer,
+                    *affine,
+                    layout,
+                    brush,
+                    *text_anchor,
+                    Some(logical_size),
+                    clip_bounds,
+                );
             }
         }
 

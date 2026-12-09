@@ -10,19 +10,23 @@ use bevy::{
 use bevy::{camera::visibility::VisibleEntities, render::sync_world::RenderEntity};
 use vello::kurbo::Affine;
 
-use super::{UiVelloText, VelloFont, VelloText2d, VelloTextAnchor};
+use super::{
+    ShapedText, UiTextLayout, UiVelloText, VelloFont, VelloText2d, VelloTextAnchor, WorldTextLayout,
+};
 use crate::render::{VelloEntityCountData, VelloView, prepare::PreparedAffine};
 
 #[derive(Component, Clone)]
 pub struct ExtractedVelloText2d {
-    pub text: VelloText2d,
+    pub layout: ShapedText,
+    pub brush: vello::peniko::Brush,
     pub text_anchor: VelloTextAnchor,
     pub transform: GlobalTransform,
 }
 
 #[derive(Component, Clone)]
 pub struct ExtractedUiVelloText {
-    pub text: UiVelloText,
+    pub layout: ShapedText,
+    pub brush: vello::peniko::Brush,
     pub text_anchor: VelloTextAnchor,
     pub ui_transform: UiGlobalTransform,
     pub ui_node: ComputedNode,
@@ -31,10 +35,20 @@ pub struct ExtractedUiVelloText {
     pub clip: CalculatedClip,
 }
 
-pub fn extract_world_text(
+pub(super) fn extract_world_text(
     mut commands: Commands,
     views: Extract<Query<(&Camera, &RenderEntity, &VisibleEntities), With<VelloView>>>,
-    query_scenes: Extract<Query<(&VelloText2d, &VelloTextAnchor, &GlobalTransform), Without<Node>>>,
+    query_scenes: Extract<
+        Query<
+            (
+                &VelloText2d,
+                &WorldTextLayout,
+                &VelloTextAnchor,
+                &GlobalTransform,
+            ),
+            Without<Node>,
+        >,
+    >,
     fonts: Extract<Res<Assets<VelloFont>>>,
     mut frame_data: ResMut<VelloEntityCountData>,
 ) {
@@ -45,17 +59,22 @@ pub fn extract_world_text(
             continue;
         }
         for &entity in visible.get(std::any::TypeId::of::<VelloText2d>()) {
-            let Ok((text, text_anchor, transform)) = query_scenes.get(entity) else {
+            let Ok((text, layout, text_anchor, transform)) = query_scenes.get(entity) else {
                 continue;
             };
 
             // Skip if font isn't loaded.
-            let Some(_font) = fonts.get(text.style.font.id()) else {
+            let Some(layout) = layout
+                .0
+                .as_ref()
+                .filter(|_| fonts.contains(&text.style.font))
+            else {
                 continue;
             };
             commands
                 .spawn(ExtractedVelloText2d {
-                    text: text.clone(),
+                    layout: layout.clone(),
+                    brush: text.style.brush.clone(),
                     text_anchor: *text_anchor,
                     transform: *transform,
                 })
@@ -67,12 +86,13 @@ pub fn extract_world_text(
     frame_data.n_world_texts = n_texts;
 }
 
-pub fn extract_ui_text(
+pub(super) fn extract_ui_text(
     mut commands: Commands,
     views: Extract<Query<(&RenderEntity, Option<&RenderLayers>), With<VelloView>>>,
     query_scenes: Extract<
         Query<(
             &UiVelloText,
+            &UiTextLayout,
             &VelloTextAnchor,
             &UiGlobalTransform,
             &InheritedVisibility,
@@ -91,6 +111,7 @@ pub fn extract_ui_text(
 
     for (
         text,
+        layout,
         text_anchor,
         ui_transform,
         inherited_visibility,
@@ -109,7 +130,11 @@ pub fn extract_ui_text(
         }
 
         // Skip if font isn't loaded.
-        let Some(_font) = fonts.get(text.style.font.id()) else {
+        let Some(layout) = layout
+            .0
+            .as_ref()
+            .filter(|_| fonts.contains(&text.style.font))
+        else {
             continue;
         };
 
@@ -118,7 +143,8 @@ pub fn extract_ui_text(
         };
         commands
             .spawn(ExtractedUiVelloText {
-                text: text.clone(),
+                layout: layout.clone(),
+                brush: text.style.brush.clone(),
                 text_anchor: *text_anchor,
                 ui_transform: *ui_transform,
                 ui_node: *ui_node,

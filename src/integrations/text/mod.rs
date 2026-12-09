@@ -9,6 +9,36 @@ pub(crate) mod render;
 
 pub use font::VelloFont;
 
+type ShapedText = std::sync::Arc<parley::Layout<vello::peniko::Brush>>;
+
+#[derive(Component, Default)]
+struct WorldTextLayout(Option<ShapedText>);
+
+impl WorldTextLayout {
+    fn clear(
+        mut world: bevy::ecs::world::DeferredWorld,
+        context: bevy::ecs::lifecycle::HookContext,
+    ) {
+        if let Some(mut layout) = world.get_mut::<Self>(context.entity) {
+            layout.0 = None;
+        }
+    }
+}
+
+#[derive(Component, Default)]
+struct UiTextLayout(Option<ShapedText>);
+
+impl UiTextLayout {
+    fn clear(
+        mut world: bevy::ecs::world::DeferredWorld,
+        context: bevy::ecs::lifecycle::HookContext,
+    ) {
+        if let Some(mut layout) = world.get_mut::<Self>(context.entity) {
+            layout.0 = None;
+        }
+    }
+}
+
 mod plugin;
 pub(crate) use plugin::VelloTextIntegrationPlugin;
 
@@ -16,9 +46,16 @@ use bevy::{camera::visibility::VisibilityClass, prelude::*, ui::ContentSize};
 
 /// Text rendered in world space relative to the entity transform and [`VelloTextAnchor`].
 #[derive(Component, Default, Clone)]
-#[require(VelloTextAnchor, Transform, Visibility, VisibilityClass)]
+#[require(
+    WorldTextLayout,
+    VelloTextAnchor,
+    Transform,
+    Visibility,
+    VisibilityClass
+)]
 #[cfg_attr(feature = "picking", require(Pickable))]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<VelloText2d>)]
+#[component(on_remove = WorldTextLayout::clear)]
 pub struct VelloText2d {
     /// The string to shape and draw.
     pub value: String,
@@ -32,8 +69,16 @@ pub struct VelloText2d {
 
 /// Text measured for Bevy UI layout and positioned inside the node by [`VelloTextAnchor`].
 #[derive(Component, Default, Clone)]
-#[require(ContentSize, VelloTextAnchor, UiTransform, Visibility, VisibilityClass)]
+#[require(
+    UiTextLayout,
+    ContentSize,
+    VelloTextAnchor,
+    UiTransform,
+    Visibility,
+    VisibilityClass
+)]
 #[component(on_add = bevy::camera::visibility::add_visibility_class::<UiVelloText>)]
+#[component(on_remove = UiTextLayout::clear)]
 pub struct UiVelloText {
     /// The string to measure, shape, and draw.
     pub value: String,
