@@ -21,9 +21,44 @@ pub(super) const OKLAB_SHADER: Handle<Shader> =
 #[derive(Component)]
 pub(super) struct ViewCanvas {
     pub size: UVec2,
+    pub surfaces: Vec<CanvasTexture>,
+    pub ui: super::ui::UiLayers,
+    pub(super) pipeline: CachedRenderPipelineId,
+}
+
+pub(super) struct CanvasTexture {
     pub texture_view: TextureView,
-    binding: BindGroup,
-    pipeline: CachedRenderPipelineId,
+    pub binding: BindGroup,
+}
+
+impl CanvasTexture {
+    pub fn new(
+        size: UVec2,
+        device: &RenderDevice,
+        blit: &BlitPipeline,
+        cache: &PipelineCache,
+    ) -> Self {
+        let texture = device.create_texture(&TextureDescriptor {
+            label: Some("Vello view canvas"),
+            size: Extent3d {
+                width: size.x,
+                height: size.y,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::Rgba8Unorm,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
+            view_formats: &[],
+        });
+        let texture_view = texture.create_view(&TextureViewDescriptor::default());
+        let binding = blit.create_bind_group(device, &texture_view, cache);
+        Self {
+            texture_view,
+            binding,
+        }
+    }
 }
 
 pub(super) fn prepare_canvases(
@@ -83,26 +118,11 @@ pub(super) fn prepare_canvases(
         if canvas.is_some_and(|canvas| canvas.size == size && canvas.pipeline == pipeline) {
             continue;
         }
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("Vello view canvas"),
-            size: Extent3d {
-                width: size.x,
-                height: size.y,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
-            view_formats: &[],
-        });
-        let texture_view = texture.create_view(&TextureViewDescriptor::default());
-        let binding = blit.create_bind_group(&device, &texture_view, &cache);
+        let surface = CanvasTexture::new(size, &device, &blit, &cache);
         commands.entity(view).insert(ViewCanvas {
             size,
-            texture_view,
-            binding,
+            surfaces: vec![surface],
+            ui: default(),
             pipeline,
         });
     }
@@ -116,12 +136,15 @@ pub(super) fn composite_canvas(
     cache: Res<PipelineCache>,
     mut ctx: RenderContext,
 ) {
-    if !queues.contains_key(&current.0) {
+    let Some(queue) = queues.get(&current.0) else {
         return;
-    }
+    };
     let Ok((canvas, target, camera)) = views.get(current.0) else {
         return;
     };
+    if queue.world.is_empty() && !canvas.ui.ends.is_empty() {
+        return;
+    }
     let Some(pipeline) = cache.get_render_pipeline(canvas.pipeline) else {
         return;
     };
@@ -144,7 +167,9 @@ pub(super) fn composite_canvas(
         );
     }
     pass.set_pipeline(pipeline);
-    pass.set_bind_group(0, &canvas.binding, &[]);
+    pass.set_bind_group(0, &canvas.surfaces[0].binding, &[]);
     pass.draw(0..3, 0..1);
-    commands.trigger(super::VelloViewRendered(current.0));
+    if canvas.ui.ends.is_empty() {
+        commands.trigger(super::VelloViewRendered(current.0));
+    }
 }

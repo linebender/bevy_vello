@@ -2057,6 +2057,7 @@ name = "bevy_vello"
 version = "0.15.0"
 dependencies = [
  "bevy",
+ "bevy_ui_render",
  "parley",
  "thiserror 2.0.18",
  "tracing",

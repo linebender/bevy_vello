@@ -11,6 +11,7 @@ use bevy::{
 };
 
 use super::{VelloCanvasSettings, VelloRenderSettings, composite, systems};
+use crate::VelloUiStacking;
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
     VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderDiagnosticsPlugin,
@@ -19,6 +20,8 @@ use crate::render::{
 
 #[derive(Default)]
 pub struct VelloRenderPlugin {
+    pub ui_stacking: VelloUiStacking,
+
     /// Settings used for the canvas
     pub canvas_settings: VelloCanvasSettings,
 
@@ -50,6 +53,10 @@ impl Plugin for VelloRenderPlugin {
             return;
         };
 
+        let prepare_set = match self.ui_stacking {
+            VelloUiStacking::VelloOnly => RenderSystems::PrepareBindGroups,
+            VelloUiStacking::Interleaved => RenderSystems::Queue,
+        };
         render_app
             .insert_resource(self.render_settings.clone())
             .insert_resource(self.canvas_settings.clone())
@@ -68,7 +75,7 @@ impl Plugin for VelloRenderPlugin {
             .add_systems(
                 Render,
                 (systems::sort_render_items, composite::prepare_canvases)
-                    .in_set(RenderSystems::PrepareBindGroups)
+                    .in_set(prepare_set)
                     .run_if(resource_exists::<RenderDevice>),
             )
             .add_systems(
@@ -93,5 +100,8 @@ impl Plugin for VelloRenderPlugin {
             return;
         };
         render_app.init_resource::<VelloRenderer>();
+        if self.ui_stacking == VelloUiStacking::Interleaved {
+            super::ui::register(render_app);
+        }
     }
 }

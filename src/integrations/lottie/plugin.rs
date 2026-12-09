@@ -83,7 +83,7 @@ impl Plugin for LottieIntegrationPlugin {
             )
             .add_systems(
                 Render,
-                (render::prepare_asset_affines).in_set(RenderSystems::PrepareResources),
+                (render::prepare_asset_affines).in_set(RenderSystems::PrepareViews),
             );
     }
 }

@@ -4,7 +4,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
-bevy = { workspace = true, features = ["png"] }
+bevy = { workspace = true, features = ["png", "ui_bevy_render"] }
 bevy_vello = { path = "../..", features = ["default_font", "svg", "lottie"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

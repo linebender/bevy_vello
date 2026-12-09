@@ -55,6 +55,7 @@ repository.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
+bevy_ui_render = { version = "0.20.0", default-features = false }
 bevy = { workspace = true }
 # Ensure this version stays up to date with the README
 vello = "0.12.0"

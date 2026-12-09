@@ -28,7 +28,7 @@
 
 mod bounds;
 mod plugin;
-pub use plugin::VelloPlugin;
+pub use plugin::{VelloPlugin, VelloUiStacking};
 
 #[cfg(feature = "picking")]
 mod picking;
@@ -51,6 +51,7 @@ pub mod prelude {
     pub use vello::{self, kurbo, peniko};
 
     pub use crate::{
+        VelloUiStacking,
         integrations::scene::{UiVelloScene, VelloScene2d},
         render::{VelloRenderSettings, VelloView, images::VelloImages},
     };

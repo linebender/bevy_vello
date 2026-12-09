@@ -7,7 +7,7 @@ use std::{
 };
 
 use bevy::{
-    camera::RenderTarget,
+    camera::{CompositingSpace, RenderTarget},
     prelude::*,
     render::{
         RenderApp,
@@ -22,6 +22,13 @@ use super::Case;
 
 pub fn run(case: Case, output: PathBuf) -> AppExit {
     let mut app = App::new();
+    let mut vello = VelloPlugin {
+        canvas_render_layers: layered_cube::layers().with(0),
+        ..default()
+    };
+    if case == Case::UiStack {
+        vello.ui_stacking = VelloUiStacking::Interleaved;
+    }
     app.add_plugins(
         DefaultPlugins
             .set(AssetPlugin {
@@ -41,13 +48,7 @@ pub fn run(case: Case, output: PathBuf) -> AppExit {
                 ..default()
             }),
     )
-    .add_plugins((
-        bevy::app::ScheduleRunnerPlugin::default(),
-        VelloPlugin {
-            canvas_render_layers: layered_cube::layers().with(0),
-            ..default()
-        },
-    ));
+    .add_plugins((bevy::app::ScheduleRunnerPlugin::default(), vello));
 
     let world = app.world_mut();
     let size = if case == Case::LayeredCube { 512 } else { 256 };
@@ -134,6 +135,66 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
                 VelloTextAnchor::Center,
             ));
             font
+        }
+        Case::UiStack | Case::UiStackDefault => {
+            // Sibling order puts the first SVG above the background. ZIndex puts
+            // the second SVG above the blue overlay even though it is spawned first.
+            let svg = bevy_vello::integrations::svg::load_svg_from_str(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="lime"/><rect y="24" width="64" height="16" fill="gray"/></svg>"#,
+            ).unwrap();
+            let handle = world.resource_mut::<Assets<VelloSvg>>().add(svg);
+            let node = |left, top, width, height| Node {
+                position_type: PositionType::Absolute,
+                left: px(left),
+                top: px(top),
+                width: px(width),
+                height: px(height),
+                ..default()
+            };
+            let camera = world
+                .spawn((
+                    VelloView,
+                    CompositingSpace::Srgb,
+                    RenderTarget::Image(target.into()),
+                ))
+                .id();
+            let red = BackgroundColor(Color::srgb(1., 0., 0.));
+            let blue = BackgroundColor(Color::srgb(0., 0., 1.));
+            world.spawn((
+                UiTargetCamera(camera),
+                Node::default(),
+                children![
+                    (node(0., 64., 256., 64.), red),
+                    (node(32., 64., 64., 64.), UiVelloSvg(handle.clone())),
+                    (
+                        node(160., 64., 64., 64.),
+                        UiVelloSvg(handle.clone()),
+                        ZIndex(1)
+                    ),
+                    (node(64., 64., 128., 64.), blue),
+                    (
+                        node(0., 160., 96., 64.),
+                        ZIndex(-1),
+                        children![(
+                            node(16., 0., 64., 64.),
+                            UiVelloSvg(handle.clone()),
+                            GlobalZIndex(2)
+                        )],
+                    ),
+                    (node(40., 160., 80., 64.), blue),
+                    (
+                        Node {
+                            overflow: Overflow::clip(),
+                            ..node(160., 160., 56., 56.)
+                        },
+                        children![
+                            (node(-12., -12., 80., 80.), UiVelloSvg(handle)),
+                            (node(26., 6., 52., 30.), blue),
+                        ],
+                    ),
+                ],
+            ));
+            return camera;
         }
         Case::SvgTiger => {
             let svg = server.load("Ghostscript_Tiger.svg");

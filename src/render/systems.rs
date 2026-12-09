@@ -1,9 +1,11 @@
+use bevy::math::FloatOrd;
 #[cfg(feature = "text")]
 use bevy::render::render_asset::RenderAssets;
 use bevy::{
     prelude::*,
     render::renderer::{CurrentView, RenderDevice, RenderQueue},
 };
+use bevy_ui_render::stack_z_offsets;
 use vello::{RenderParams, Scene};
 
 use super::{
@@ -104,7 +106,7 @@ pub fn sort_render_items(
     }
     for (view, &affine, scene) in view_ui_scenes.iter() {
         queues.entry(view.0).or_default().ui.push((
-            scene.ui_stack_index,
+            FloatOrd(scene.ui_stack_index as f32 + stack_z_offsets::IMAGE),
             VelloUiRenderItem::Scene {
                 affine: *affine,
 
@@ -126,7 +128,7 @@ pub fn sort_render_items(
         }
         for (view, &affine, svg) in view_ui_svgs.iter() {
             queues.entry(view.0).or_default().ui.push((
-                svg.ui_stack_index,
+                FloatOrd(svg.ui_stack_index as f32 + stack_z_offsets::IMAGE),
                 VelloUiRenderItem::Svg {
                     affine: *affine,
 
@@ -149,7 +151,7 @@ pub fn sort_render_items(
         }
         for (view, &affine, lottie) in view_ui_lotties.iter() {
             queues.entry(view.0).or_default().ui.push((
-                lottie.ui_stack_index,
+                FloatOrd(lottie.ui_stack_index as f32 + stack_z_offsets::IMAGE),
                 VelloUiRenderItem::Lottie {
                     affine: *affine,
 
@@ -172,7 +174,7 @@ pub fn sort_render_items(
         }
         for (view, &affine, text) in view_ui_text.iter() {
             queues.entry(view.0).or_default().ui.push((
-                text.ui_stack_index,
+                FloatOrd(text.ui_stack_index as f32 + stack_z_offsets::TEXT),
                 VelloUiRenderItem::Text {
                     affine: *affine,
 
@@ -184,6 +186,24 @@ pub fn sort_render_items(
 
     for queue in queues.values_mut() {
         queue.world.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Skip fully transparent items before pushing any layers, so that
+        // clip push/pop balance is never a concern for early returns.
+        queue.ui.retain(|(_, item)| {
+            let hidden = match item {
+                VelloUiRenderItem::Scene { item, .. } => item.clip.is_fully_clipped(),
+                #[cfg(feature = "svg")]
+                VelloUiRenderItem::Svg { item, .. } => {
+                    item.alpha <= 0.0 || item.clip.is_fully_clipped()
+                }
+                #[cfg(feature = "lottie")]
+                VelloUiRenderItem::Lottie { item, .. } => {
+                    item.alpha <= 0.0 || item.clip.is_fully_clipped()
+                }
+                #[cfg(feature = "text")]
+                VelloUiRenderItem::Text { item, .. } => item.clip.is_fully_clipped(),
+            };
+            !hidden
+        });
         queue.ui.sort_by_key(|(index, _)| *index);
     }
 }
@@ -311,20 +331,81 @@ pub fn render_frame(
     }
 
     // Ui Renderables
-    for (_, render_item) in render_queue.ui.iter() {
-        // Skip fully transparent items before pushing any layers, so that
-        // clip push/pop balance is never a concern for early returns.
-        let skip = match render_item {
+    let fallback = [render_queue.ui.len()];
+    let ends = if canvas.ui.ends.is_empty() {
+        &fallback[..]
+    } else {
+        &canvas.ui.ends
+    };
+    let mut start = 0;
+    for (&end, surface) in ends.iter().zip(&canvas.surfaces) {
+        let items = &render_queue.ui[start..end];
+        start = end;
+        append_ui(
+            &mut scene_buffer,
+            items,
+            #[cfg(feature = "text")]
+            &font_render_assets,
             #[cfg(feature = "lottie")]
-            VelloUiRenderItem::Lottie { item, .. } => item.alpha <= 0.0,
-            #[cfg(feature = "svg")]
-            VelloUiRenderItem::Svg { item, .. } => item.alpha <= 0.0,
-            _ => false,
-        };
-        if skip {
-            continue;
+            &mut velato_renderer,
+        );
+        frame_profile.n_paths += scene_buffer.encoding().n_paths;
+        frame_profile.n_path_segs += scene_buffer.encoding().n_path_segments;
+        frame_profile.n_clips += scene_buffer.encoding().n_clips;
+        frame_profile.n_open_clips += scene_buffer.encoding().n_open_clips;
+        #[cfg(feature = "text")]
+        {
+            frame_profile.n_glyphs += scene_buffer.encoding().resources.glyphs.len() as u32;
+            frame_profile.n_glyph_runs += scene_buffer.encoding().resources.glyph_runs.len() as u32;
         }
 
+        let mut renderer = renderer.lock().unwrap();
+        // Vello 0.10 can discard its GPU atlas on a solid-only pass while retaining
+        // CPU residency. Refresh brushes when they reappear, including native images.
+        let images = scene_buffer
+            .encoding()
+            .resources
+            .patches
+            .iter()
+            .filter_map(|patch| {
+                if let vello_encoding::Patch::Image { image, .. } = patch {
+                    Some(image)
+                } else {
+                    None
+                }
+            });
+        for image in images.clone() {
+            if !last_images.contains(&image.data.id()) {
+                renderer.mark_override_image_dirty(image);
+            }
+        }
+        last_images.clear();
+        last_images.extend(images.map(|image| image.data.id()));
+        renderer
+            .render_to_texture(
+                device.wgpu_device(),
+                &queue,
+                &scene_buffer,
+                &surface.texture_view,
+                &RenderParams {
+                    base_color: vello::peniko::Color::TRANSPARENT,
+                    width: canvas.size.x,
+                    height: canvas.size.y,
+                    antialiasing_method: render_settings.antialiasing,
+                },
+            )
+            .unwrap();
+        scene_buffer.reset();
+    }
+}
+
+fn append_ui(
+    scene_buffer: &mut Scene,
+    items: &[(FloatOrd, VelloUiRenderItem)],
+    #[cfg(feature = "text")] font_render_assets: &RenderAssets<VelloFont>,
+    #[cfg(feature = "lottie")] velato_renderer: &mut super::VelatoRenderer,
+) {
+    for (_, render_item) in items {
         let clip = match render_item {
             VelloUiRenderItem::Scene { item, .. } => &item.clip,
             #[cfg(feature = "lottie")]
@@ -386,13 +467,7 @@ pub fn render_frame(
                 }
                 let recolored = theme.as_ref().map(|cs| cs.recolor(&asset.composition));
                 let animation = recolored.as_ref().unwrap_or(&asset.composition);
-                velato_renderer.append(
-                    animation,
-                    *playhead as f64,
-                    *affine,
-                    1.0,
-                    &mut scene_buffer,
-                );
+                velato_renderer.append(animation, *playhead, *affine, 1.0, scene_buffer);
                 if *alpha < 1.0 {
                     scene_buffer.pop_layer();
                 }
@@ -432,7 +507,7 @@ pub fn render_frame(
                 if let Some(font) = font_render_assets.get(text.style.font.id()) {
                     let logical_size = ui_node.size() / ui_render_target.scale_factor();
                     font.render(
-                        &mut scene_buffer,
+                        scene_buffer,
                         *affine,
                         &text.value,
                         &text.style,
@@ -450,53 +525,6 @@ pub fn render_frame(
             scene_buffer.pop_layer();
         }
     }
-
-    frame_profile.n_paths += scene_buffer.encoding().n_paths;
-    frame_profile.n_path_segs += scene_buffer.encoding().n_path_segments;
-    frame_profile.n_clips += scene_buffer.encoding().n_clips;
-    frame_profile.n_open_clips += scene_buffer.encoding().n_open_clips;
-    #[cfg(feature = "text")]
-    {
-        frame_profile.n_glyphs += scene_buffer.encoding().resources.glyphs.len() as u32;
-        frame_profile.n_glyph_runs += scene_buffer.encoding().resources.glyph_runs.len() as u32;
-    }
-
-    let mut renderer = renderer.lock().unwrap();
-    // Vello 0.10 can discard its GPU atlas on a solid-only pass while retaining
-    // CPU residency. Refresh brushes when they reappear, including native images.
-    let images = scene_buffer
-        .encoding()
-        .resources
-        .patches
-        .iter()
-        .filter_map(|patch| {
-            if let vello_encoding::Patch::Image { image, .. } = patch {
-                Some(image)
-            } else {
-                None
-            }
-        });
-    for image in images.clone() {
-        if !last_images.contains(&image.data.id()) {
-            renderer.mark_override_image_dirty(image);
-        }
-    }
-    last_images.clear();
-    last_images.extend(images.map(|image| image.data.id()));
-    renderer
-        .render_to_texture(
-            device.wgpu_device(),
-            &queue,
-            &scene_buffer,
-            &canvas.texture_view,
-            &RenderParams {
-                base_color: vello::peniko::Color::TRANSPARENT,
-                width: canvas.size.x,
-                height: canvas.size.y,
-                antialiasing_method: render_settings.antialiasing,
-            },
-        )
-        .unwrap();
 }
 
 /// Reinitialize for renderer settings changes.
