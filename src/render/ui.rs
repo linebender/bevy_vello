@@ -4,12 +4,7 @@ use super::{
     composite::{CanvasTexture, ViewCanvas},
 };
 use bevy::{
-    camera::CompositingSpace,
-    core_pipeline::{
-        blit::{BlitPipeline, BlitPipelineKey},
-        schedule::Core2d,
-        upscaling::upscaling,
-    },
+    core_pipeline::{blit::BlitPipeline, schedule::Core2d, upscaling::upscaling},
     ecs::{system::SystemParamItem, system::lifetimeless::Read},
     prelude::*,
     render::{
@@ -27,7 +22,6 @@ use bevy_ui_render::{TransparentUi, UiCameraView, ui_pass};
 pub(super) struct UiLayers {
     /// Exclusive UI queue end for each surface. An initial zero reserves the world surface.
     pub ends: Vec<usize>,
-    pipeline: Option<CachedRenderPipelineId>,
 }
 
 pub(super) fn register(app: &mut SubApp) {
@@ -60,7 +54,6 @@ fn queue_layers(
     blit: Res<BlitPipeline>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
-    mut pipelines: ResMut<SpecializedRenderPipelines<BlitPipeline>>,
 ) {
     let draw_function = functions.read().id::<(SetItemPipeline, DrawLayer)>();
     for (camera, mut canvas, ui_view) in &mut cameras {
@@ -79,17 +72,6 @@ fn queue_layers(
         // Every native phase item can separate two Vello draws, including custom UI materials.
         let mut native: Vec<_> = phase.items.values().map(|item| item.sort_key).collect();
         native.sort_unstable();
-        let pipeline = pipelines.specialize(
-            &cache,
-            &blit,
-            BlitPipelineKey {
-                target_format: view.target_format,
-                blend_state: Some(BlendState::ALPHA_BLENDING),
-                samples: 1,
-                source_space: Some(CompositingSpace::Srgb),
-            },
-        );
-        canvas.ui.pipeline = Some(pipeline);
         let size = canvas.size;
         let mut start = 0;
         // The first surface also carries world content when the camera has any.
@@ -118,7 +100,7 @@ fn queue_layers(
             phase.add_transient(TransparentUi {
                 sort_key: key,
                 entity: (entity, view.retained_view_entity.main_entity),
-                pipeline,
+                pipeline: canvas.pipeline,
                 draw_function,
                 batch_range: 0..1,
                 extra_index: PhaseItemExtraIndex::None,
@@ -160,13 +142,8 @@ fn signal_ui_rendered(
     cache: Res<PipelineCache>,
 ) {
     if let Ok(canvas) = views.get(current.0)
-        && let Some(first_ui_end) = canvas.ui.ends.first()
-        && (*first_ui_end != 0 || cache.get_render_pipeline(canvas.pipeline).is_some())
-        && canvas
-            .ui
-            .pipeline
-            .and_then(|p| cache.get_render_pipeline(p))
-            .is_some()
+        && !canvas.ui.ends.is_empty()
+        && cache.get_render_pipeline(canvas.pipeline).is_some()
     {
         commands.trigger(VelloViewRendered(current.0));
     }

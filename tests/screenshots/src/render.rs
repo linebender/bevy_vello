@@ -7,7 +7,7 @@ use std::{
 };
 
 use bevy::{
-    camera::RenderTarget,
+    camera::{CompositingSpace, RenderTarget},
     prelude::*,
     render::{
         RenderApp,
@@ -139,7 +139,7 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
             // Sibling order puts the first SVG above the background. ZIndex puts
             // the second SVG above the blue overlay even though it is spawned first.
             let svg = bevy_vello::integrations::svg::load_svg_from_str(
-                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="lime"/></svg>"#,
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="lime"/><rect y="24" width="64" height="16" fill="gray"/></svg>"#,
             ).unwrap();
             let handle = world.resource_mut::<Assets<VelloSvg>>().add(svg);
             let node = |left, width| Node {
@@ -151,7 +151,11 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
                 ..default()
             };
             let camera = world
-                .spawn((VelloView, RenderTarget::Image(target.into())))
+                .spawn((
+                    VelloView,
+                    CompositingSpace::Srgb,
+                    RenderTarget::Image(target.into()),
+                ))
                 .id();
             world.spawn((
                 UiTargetCamera(camera),
