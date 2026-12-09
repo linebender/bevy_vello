@@ -142,12 +142,12 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="lime"/><rect y="24" width="64" height="16" fill="gray"/></svg>"#,
             ).unwrap();
             let handle = world.resource_mut::<Assets<VelloSvg>>().add(svg);
-            let node = |left, width| Node {
+            let node = |left, top, width, height| Node {
                 position_type: PositionType::Absolute,
                 left: px(left),
-                top: px(64.),
+                top: px(top),
                 width: px(width),
-                height: px(64.),
+                height: px(height),
                 ..default()
             };
             let camera = world
@@ -157,14 +157,40 @@ fn spawn_case(app: &mut App, case: Case, target: Handle<Image>) -> Entity {
                     RenderTarget::Image(target.into()),
                 ))
                 .id();
+            let red = BackgroundColor(Color::srgb(1., 0., 0.));
+            let blue = BackgroundColor(Color::srgb(0., 0., 1.));
             world.spawn((
                 UiTargetCamera(camera),
                 Node::default(),
                 children![
-                    (node(0., 256.), BackgroundColor(Color::srgb(1., 0., 0.))),
-                    (node(32., 64.), UiVelloSvg(handle.clone())),
-                    (node(160., 64.), UiVelloSvg(handle), ZIndex(1)),
-                    (node(64., 128.), BackgroundColor(Color::srgb(0., 0., 1.))),
+                    (node(0., 64., 256., 64.), red),
+                    (node(32., 64., 64., 64.), UiVelloSvg(handle.clone())),
+                    (
+                        node(160., 64., 64., 64.),
+                        UiVelloSvg(handle.clone()),
+                        ZIndex(1)
+                    ),
+                    (node(64., 64., 128., 64.), blue),
+                    (
+                        node(0., 160., 96., 64.),
+                        ZIndex(-1),
+                        children![(
+                            node(16., 0., 64., 64.),
+                            UiVelloSvg(handle.clone()),
+                            GlobalZIndex(2)
+                        )],
+                    ),
+                    (node(40., 160., 80., 64.), blue),
+                    (
+                        Node {
+                            overflow: Overflow::clip(),
+                            ..node(160., 160., 56., 56.)
+                        },
+                        children![
+                            (node(-12., -12., 80., 80.), UiVelloSvg(handle)),
+                            (node(26., 6., 52., 30.), blue),
+                        ],
+                    ),
                 ],
             ));
             return camera;
