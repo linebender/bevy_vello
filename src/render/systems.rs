@@ -59,8 +59,8 @@ pub(super) fn to_kurbo_clip(r: Rect) -> Option<vello::kurbo::Rect> {
 
 #[allow(clippy::too_many_arguments, reason = "Many features gates")]
 pub fn sort_render_items(
-    view_world_scenes: Query<(&DrawView, &PreparedAffine, &ExtractedVelloScene2d)>,
-    view_ui_scenes: Query<(&DrawView, &PreparedAffine, &ExtractedUiVelloScene)>,
+    view_world_scenes: Query<(Entity, &DrawView, &PreparedAffine, &ExtractedVelloScene2d)>,
+    view_ui_scenes: Query<(Entity, &DrawView, &PreparedAffine, &ExtractedUiVelloScene)>,
     #[cfg(feature = "text")] view_world_text: Query<(
         &DrawView,
         &PreparedAffine,
@@ -93,22 +93,21 @@ pub fn sort_render_items(
     *frame_profile = default();
     queues.clear();
     // Scenes
-    for (view, &affine, scene) in view_world_scenes.iter() {
+    for (entity, view, &affine, scene) in view_world_scenes.iter() {
         queues.entry(view.0).or_default().world.push((
             scene.transform.translation().z,
             VelloWorldRenderItem::Scene {
                 affine: *affine,
-                item: scene.clone(),
+                entity,
             },
         ));
     }
-    for (view, &affine, scene) in view_ui_scenes.iter() {
+    for (entity, view, &affine, scene) in view_ui_scenes.iter() {
         queues.entry(view.0).or_default().ui.push((
             scene.ui_stack_index,
             VelloUiRenderItem::Scene {
                 affine: *affine,
-
-                item: scene.clone(),
+                entity,
             },
         ));
     }
@@ -193,6 +192,8 @@ pub fn sort_render_items(
 #[allow(clippy::complexity)]
 pub fn render_frame(
     current: Res<CurrentView>,
+    world_scenes: Query<&ExtractedVelloScene2d>,
+    ui_scenes: Query<&ExtractedUiVelloScene>,
     mut last_images: Local<bevy::platform::collections::HashSet<u64>>,
     canvases: Query<&super::composite::ViewCanvas, With<VelloView>>,
     #[cfg(feature = "text")] font_render_assets: Res<RenderAssets<VelloFont>>,
@@ -215,11 +216,10 @@ pub fn render_frame(
     // World Renderables
     for (_, render_item) in render_queue.world.iter() {
         match render_item {
-            VelloWorldRenderItem::Scene {
-                affine,
-                item: ExtractedVelloScene2d { scene, .. },
-            } => {
-                scene_buffer.append(scene, Some(*affine));
+            VelloWorldRenderItem::Scene { affine, entity } => {
+                if let Ok(item) = world_scenes.get(*entity) {
+                    scene_buffer.append(&item.scene, Some(*affine));
+                }
             }
             #[cfg(feature = "lottie")]
             VelloWorldRenderItem::Lottie {
@@ -326,7 +326,12 @@ pub fn render_frame(
         }
 
         let clip = match render_item {
-            VelloUiRenderItem::Scene { item, .. } => &item.clip,
+            VelloUiRenderItem::Scene { entity, .. } => {
+                let Ok(item) = ui_scenes.get(*entity) else {
+                    continue;
+                };
+                &item.clip
+            }
             #[cfg(feature = "lottie")]
             VelloUiRenderItem::Lottie { item, .. } => &item.clip,
             #[cfg(feature = "svg")]
@@ -350,12 +355,10 @@ pub fn render_frame(
         }
 
         match render_item {
-            VelloUiRenderItem::Scene {
-                affine,
-                item: ExtractedUiVelloScene { scene, .. },
-                ..
-            } => {
-                scene_buffer.append(scene, Some(*affine));
+            VelloUiRenderItem::Scene { affine, entity } => {
+                if let Ok(item) = ui_scenes.get(*entity) {
+                    scene_buffer.append(&item.scene, Some(*affine));
+                }
             }
             #[cfg(feature = "lottie")]
             VelloUiRenderItem::Lottie {

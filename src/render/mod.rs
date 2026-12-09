@@ -187,7 +187,7 @@ pub(crate) struct VelloCanvasSettings {
 pub(crate) enum VelloWorldRenderItem {
     Scene {
         affine: Affine,
-        item: crate::integrations::scene::render::ExtractedVelloScene2d,
+        entity: Entity,
     },
     #[cfg(feature = "svg")]
     Svg {
@@ -212,7 +212,7 @@ pub(crate) enum VelloWorldRenderItem {
 pub(crate) enum VelloUiRenderItem {
     Scene {
         affine: Affine,
-        item: crate::integrations::scene::render::ExtractedUiVelloScene,
+        entity: Entity,
     },
     #[cfg(feature = "svg")]
     Svg {
