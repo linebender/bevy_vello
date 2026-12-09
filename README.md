@@ -39,6 +39,8 @@ app.add_plugins(VelloPlugin {
 });
 ```
 
+Interleaving requires Bevy’s UI renderer (the `ui_bevy_render` feature when using `DefaultPlugins`). Without it, Vello uses the shared canvas.
+
 In interleaved mode, consecutive Vello draws share a viewport-sized texture. Each native draw that separates two runs of Vello draws adds another texture and Vello render, even when the nodes occupy different parts of the screen.
 
 ## Bevy version support

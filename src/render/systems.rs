@@ -186,6 +186,24 @@ pub fn sort_render_items(
 
     for queue in queues.values_mut() {
         queue.world.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Skip fully transparent items before pushing any layers, so that
+        // clip push/pop balance is never a concern for early returns.
+        queue.ui.retain(|(_, item)| {
+            let hidden = match item {
+                VelloUiRenderItem::Scene { item, .. } => item.clip.is_fully_clipped(),
+                #[cfg(feature = "svg")]
+                VelloUiRenderItem::Svg { item, .. } => {
+                    item.alpha <= 0.0 || item.clip.is_fully_clipped()
+                }
+                #[cfg(feature = "lottie")]
+                VelloUiRenderItem::Lottie { item, .. } => {
+                    item.alpha <= 0.0 || item.clip.is_fully_clipped()
+                }
+                #[cfg(feature = "text")]
+                VelloUiRenderItem::Text { item, .. } => item.clip.is_fully_clipped(),
+            };
+            !hidden
+        });
         queue.ui.sort_by_key(|(index, _)| *index);
     }
 }
@@ -388,19 +406,6 @@ fn append_ui(
     #[cfg(feature = "lottie")] velato_renderer: &mut super::VelatoRenderer,
 ) {
     for (_, render_item) in items {
-        // Skip fully transparent items before pushing any layers, so that
-        // clip push/pop balance is never a concern for early returns.
-        let skip = match render_item {
-            #[cfg(feature = "lottie")]
-            VelloUiRenderItem::Lottie { item, .. } => item.alpha <= 0.0,
-            #[cfg(feature = "svg")]
-            VelloUiRenderItem::Svg { item, .. } => item.alpha <= 0.0,
-            _ => false,
-        };
-        if skip {
-            continue;
-        }
-
         let clip = match render_item {
             VelloUiRenderItem::Scene { item, .. } => &item.clip,
             #[cfg(feature = "lottie")]

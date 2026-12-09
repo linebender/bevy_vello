@@ -67,6 +67,7 @@ fn queue_layers(
             continue;
         };
         let Some(phase) = phases.get_mut(&view.retained_view_entity) else {
+            canvas.surfaces.truncate(1);
             continue;
         };
         // Every native phase item can separate two Vello draws, including custom UI materials.
