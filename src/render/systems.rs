@@ -325,19 +325,19 @@ pub fn render_frame(
             continue;
         }
 
-        let clip = match render_item {
+        let (clip, scene) = match render_item {
             VelloUiRenderItem::Scene { entity, .. } => {
                 let Ok(item) = ui_scenes.get(*entity) else {
                     continue;
                 };
-                &item.clip
+                (&item.clip, Some(&item.scene))
             }
             #[cfg(feature = "lottie")]
-            VelloUiRenderItem::Lottie { item, .. } => &item.clip,
+            VelloUiRenderItem::Lottie { item, .. } => (&item.clip, None),
             #[cfg(feature = "svg")]
-            VelloUiRenderItem::Svg { item, .. } => &item.clip,
+            VelloUiRenderItem::Svg { item, .. } => (&item.clip, None),
             #[cfg(feature = "text")]
-            VelloUiRenderItem::Text { item, .. } => &item.clip,
+            VelloUiRenderItem::Text { item, .. } => (&item.clip, None),
         };
 
         let Some(rects) = clip.rects() else { continue };
@@ -355,9 +355,9 @@ pub fn render_frame(
         }
 
         match render_item {
-            VelloUiRenderItem::Scene { affine, entity } => {
-                if let Ok(item) = ui_scenes.get(*entity) {
-                    scene_buffer.append(&item.scene, Some(*affine));
+            VelloUiRenderItem::Scene { affine, .. } => {
+                if let Some(scene) = scene {
+                    scene_buffer.append(scene, Some(*affine));
                 }
             }
             #[cfg(feature = "lottie")]
