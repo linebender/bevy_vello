@@ -7,7 +7,7 @@ pub enum VelloExtractStep {
     // Extract renderable types, e.g. SVG, Lottie, Text, Scenes
     ExtractAssets,
     // Measure frame
-    RunDiagnostics,
+    RecordMetrics,
 }
 
 /// Render-world view for which this item was extracted.

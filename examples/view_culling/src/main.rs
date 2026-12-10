@@ -65,12 +65,12 @@ fn log_visibility(
         svg.get(),
         text.get(),
         diagnostics
-            .get(&bevy_vello::render::diagnostics::PATH_COUNT)
+            .get(&bevy_vello::render::metrics::PATH_COUNT)
             .and_then(|d| d.measurement())
             .map(|m| m.value)
             .unwrap_or(0.0),
         diagnostics
-            .get(&bevy_vello::render::diagnostics::PATH_SEGMENTS_COUNT)
+            .get(&bevy_vello::render::metrics::PATH_SEGMENTS_COUNT)
             .and_then(|d| d.measurement())
             .map(|m| m.value)
             .unwrap_or(0.0)

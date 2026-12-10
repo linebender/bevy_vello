@@ -22,7 +22,7 @@ members = [
   "examples/cube3d",
   "examples/layered_cube",
   "examples/headless",
-  "examples/diagnostics",
+  "examples/metrics",
   "examples/view_culling",
   "examples/scaling",
 ]

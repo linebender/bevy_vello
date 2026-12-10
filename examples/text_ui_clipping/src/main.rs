@@ -276,13 +276,13 @@ fn update_info_text(
             .unwrap_or(0.0);
 
         let glyphs = diagnostics
-            .get(&bevy_vello::render::diagnostics::GLYPH_COUNT)
+            .get(&bevy_vello::render::metrics::GLYPH_COUNT)
             .and_then(|d| d.measurement())
             .map(|m| m.value)
             .unwrap_or(0.0);
 
         let glyph_runs = diagnostics
-            .get(&bevy_vello::render::diagnostics::GLYPH_RUN_COUNT)
+            .get(&bevy_vello::render::metrics::GLYPH_RUN_COUNT)
             .and_then(|d| d.measurement())
             .map(|m| m.value)
             .unwrap_or(0.0);

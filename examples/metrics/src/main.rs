@@ -40,12 +40,12 @@ fn setup(mut commands: Commands) {
             top: Val::Px(10.0),
             ..default()
         },
-        DiagnosticsText,
+        MetricsText,
     ));
 }
 
 #[derive(Component)]
-struct DiagnosticsText;
+struct MetricsText;
 
 fn simple_animation(mut query: Query<(&mut Transform, &mut VelloScene2d)>, time: Res<Time>) {
     let sin_time = time.elapsed_secs().sin().mul_add(0.5, 0.5);
@@ -74,40 +74,40 @@ fn simple_animation(mut query: Query<(&mut Transform, &mut VelloScene2d)>, time:
 
 fn update_scene_count_ui(
     diagnostics: Res<DiagnosticsStore>,
-    mut text: Single<&mut Text, With<DiagnosticsText>>,
+    mut text: Single<&mut Text, With<MetricsText>>,
 ) {
     let scene_count = diagnostics
-        .get(&bevy_vello::render::diagnostics::WORLD_SCENE_COUNT)
+        .get(&bevy_vello::render::metrics::WORLD_SCENE_COUNT)
         .and_then(|d| d.measurement())
         .map(|m| m.value)
         .unwrap_or(0.0);
 
     let path_count = diagnostics
-        .get(&bevy_vello::render::diagnostics::PATH_COUNT)
+        .get(&bevy_vello::render::metrics::PATH_COUNT)
         .and_then(|d| d.measurement())
         .map(|m| m.value)
         .unwrap_or(0.0);
 
     let path_segs_count = diagnostics
-        .get(&bevy_vello::render::diagnostics::PATH_SEGMENTS_COUNT)
+        .get(&bevy_vello::render::metrics::PATH_SEGMENTS_COUNT)
         .and_then(|d| d.measurement())
         .map(|m| m.value)
         .unwrap_or(0.0);
 
     let clips_count = diagnostics
-        .get(&bevy_vello::render::diagnostics::CLIPS_COUNT)
+        .get(&bevy_vello::render::metrics::CLIPS_COUNT)
         .and_then(|d| d.measurement())
         .map(|m| m.value)
         .unwrap_or(0.0);
 
     let open_clips_count = diagnostics
-        .get(&bevy_vello::render::diagnostics::OPEN_CLIPS_COUNT)
+        .get(&bevy_vello::render::metrics::OPEN_CLIPS_COUNT)
         .and_then(|d| d.measurement())
         .map(|m| m.value)
         .unwrap_or(0.0);
 
     text.0 = format!(
-        r#"Diagnostics
+        r#"Metrics
     Total scenes: {scene_count}
     Total paths: {path_count}
     Total path segments: {path_segs_count}
