@@ -1,0 +1,11 @@
+[package]
+name = "render_bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bevy = { workspace = true, features = ["bevy_winit", "x11", "wayland"] }
+bevy_vello = { path = "../..", features = ["svg", "lottie", "default_font"] }
+serde_json = "1"

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+  "benchmarks/render",
   "tests/screenshots",
   "examples/run_wasm",
   "examples/lottie_player",
