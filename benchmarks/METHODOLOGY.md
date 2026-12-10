@@ -21,3 +21,7 @@ Each workload runs with 1, 16, 64 and 128 entities. Every trial gets two seconds
 Frame intervals include Bevy scheduling, render submission and any presentation or GPU backpressure. The event loop runs continuously even if window focus changes. AutoNoVsync requests uncapped presentation, subject to backend and compositor support. Asset parsing and initial layout happen during setup and warm-up. The pictures differ in path complexity, animation and pixel coverage. Compare scaling within each workload. Use GPU timestamps or a profiler to attribute time to an individual rendering stage.
 
 The dashboard adapts the [halo_api benchmark viewer](https://nuzzles.github.io/halo_api/). Its MIT notice is in website/LICENSE-MIT.
+
+## Recorded run
+
+The checked-in dataset was collected from revision `591d977b1face70b65c73d2e28500a6ea0418564` with Rust 1.97.1 in the release profile on an Apple M1 Max, macOS 26.7.1, Metal. It is a local workstation sample. Display scheduling and other applications can affect the interval distribution.
