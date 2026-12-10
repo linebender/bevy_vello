@@ -3,6 +3,7 @@ use bevy::{
     prelude::*,
     render::renderer::RenderAdapterInfo,
     window::{PresentMode, WindowResolution},
+    winit::WinitSettings,
 };
 use bevy_vello::{
     VelloPlugin,
@@ -55,6 +56,7 @@ fn main() {
         .nth(1)
         .expect("supply an output JSON path");
     App::new()
+        .insert_resource(WinitSettings::continuous())
         .insert_resource(Sweep {
             output: output.into(),
             trial: 0,
