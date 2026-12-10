@@ -45,11 +45,11 @@ pub const GLYPH_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_glyphs"
 #[cfg(feature = "text")]
 pub const GLYPH_RUN_COUNT: DiagnosticPath = DiagnosticPath::const_new("vello_glyph_runs");
 
-/// Adds Vello render diagnostics reporting.
+/// Reports Vello render metrics through Bevy diagnostics.
 #[derive(Default)]
-pub(crate) struct VelloRenderDiagnosticsPlugin;
+pub(crate) struct VelloRenderMetricsPlugin;
 
-impl Plugin for VelloRenderDiagnosticsPlugin {
+impl Plugin for VelloRenderMetricsPlugin {
     fn build(&self, app: &mut App) {
         app.register_diagnostic(Diagnostic::new(PATH_COUNT).with_suffix(" paths"))
             .register_diagnostic(Diagnostic::new(PATH_SEGMENTS_COUNT).with_suffix(" path segments"))

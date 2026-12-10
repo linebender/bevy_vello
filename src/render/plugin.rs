@@ -13,7 +13,7 @@ use bevy::{
 use super::{VelloCanvasSettings, VelloRenderSettings, composite, systems};
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
-    VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderDiagnosticsPlugin,
+    VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderMetricsPlugin,
     extract::VelloExtractStep,
 };
 
@@ -42,8 +42,8 @@ impl Plugin for VelloRenderPlugin {
             Shader::from_wesl
         );
 
-        // Diagnostics
-        app.add_plugins(VelloRenderDiagnosticsPlugin);
+        // Metrics
+        app.add_plugins(VelloRenderMetricsPlugin);
         app.add_plugins(super::images::VelloImagesPlugin);
 
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
