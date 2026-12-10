@@ -24,4 +24,4 @@ The dashboard adapts the [halo_api benchmark viewer](https://nuzzles.github.io/h
 
 ## Recorded run
 
-The checked-in dataset was collected from revision `591d977b1face70b65c73d2e28500a6ea0418564` with Rust 1.97.1 in the release profile on an Apple M1 Max, macOS 26.7.1, Metal. It is a local workstation sample. Display scheduling and other applications can affect the interval distribution.
+The checked-in dataset was collected from revision `591d977b1face70b65c73d2e28500a6ea0418564` with Rust 1.98.1 in the release profile on an Apple M1 Max, macOS 26.7.1, Metal. It is a local workstation sample. Display scheduling and other applications can affect the interval distribution.
