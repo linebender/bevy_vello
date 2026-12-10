@@ -65,6 +65,9 @@ jobs:
             </html>
           EOF
 
+      - name: Package benchmark dashboard
+        run: cp -R benchmarks/website public/benchmarks
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 

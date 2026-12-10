@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#242424">
+    <title>Rendering benchmarks · bevy_vello</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="layout">
+      <aside class="sidebar" aria-label="Benchmark settings">
+        <section class="setting" aria-labelledby="dataset-heading">
+          <h2 id="dataset-heading">Dataset</h2>
+          <span id="cpu-model" class="choice" aria-label="Measured GPU">Loading…</span>
+        </section>
+        <section class="setting" aria-labelledby="benchmark-heading">
+          <h2 id="benchmark-heading">Select Benchmark</h2>
+          <div id="benchmark" class="threading-options benchmark-options" role="group" aria-label="Benchmark">
+            <button type="button" aria-pressed="true">Text</button>
+            <button type="button" aria-pressed="false">SVG</button>
+            <button type="button" aria-pressed="false">Lottie</button>
+            <button type="button" aria-pressed="false">Scene</button>
+          </div>
+        </section>
+        <section class="setting" aria-labelledby="metric-heading">
+          <h2 id="metric-heading">Metric</h2>
+          <span class="choice">Wall-clock frame interval</span>
+        </section>
+      </aside>
+      <section class="content" aria-labelledby="page-title">
+        <header class="page-header">
+          <h1 id="page-title">bevy_vello frame intervals</h1>
+          <time id="updated"></time>
+        </header>
+        <div class="chart-header">
+          <h2 id="chart-title">Median across three trials</h2>
+          <div class="legend" aria-label="Frame interval percentiles">
+            <span><i class="swatch halo" aria-hidden="true"></i>Median</span>
+            <span id="shell-legend"><i class="swatch shell" aria-hidden="true"></i>95th percentile</span>
+          </div>
+        </div>
+        <div id="chart" class="chart" aria-live="polite"><p>Loading results…</p></div>
+        <footer class="chart-footer">
+          <p>Lower is better</p>
+          <a href="results.json" download>Download samples</a>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
