@@ -31,7 +31,10 @@ pub(crate) mod prepare;
 pub(crate) use plugin::VelloRenderPlugin;
 
 /// Diagnostic paths for extracted entity counts and encoded scene statistics.
-pub mod diagnostics;
+pub mod metrics;
+
+#[deprecated(note = "use render::metrics instead")]
+pub use metrics as diagnostics;
 
 /// A handle to the screen space render target shader.
 pub const RT_SHADER_HANDLE: Handle<Shader> = uuid_handle!("e7235b72-1181-4e18-a9f2-93b32026a820");
@@ -241,7 +244,7 @@ pub(crate) struct VelloRenderQueue {
 #[derive(Resource, Default, Deref, DerefMut)]
 pub(crate) struct VelloViewQueues(bevy::ecs::entity::EntityHashMap<VelloRenderQueue>);
 
-/// Internally used for diagnostics.
+/// Internally used for render metrics.
 #[derive(Resource, Default, Debug, Clone, Reflect)]
 pub(crate) struct VelloEntityCountData {
     /// Number of scenes used in the World.
@@ -268,7 +271,7 @@ pub(crate) struct VelloEntityCountData {
     pub n_ui_lotties: u32,
 }
 
-/// Internally used for diagnostics.
+/// Internally used for render metrics.
 #[derive(Resource, Default, Debug, Clone, Reflect)]
 pub(crate) struct VelloFrameProfileData {
     /// Total number of paths rendered last frame.

@@ -13,8 +13,8 @@ use bevy::{
 use super::{VelloCanvasSettings, VelloRenderSettings, composite, systems};
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
-    VelloRenderer, VelloView, VelloViewQueues, diagnostics::VelloRenderMetricsPlugin,
-    extract::VelloExtractStep,
+    VelloRenderer, VelloView, VelloViewQueues, extract::VelloExtractStep,
+    metrics::VelloRenderMetricsPlugin,
 };
 
 #[derive(Default)]
@@ -60,7 +60,7 @@ impl Plugin for VelloRenderPlugin {
                 ExtractSchedule,
                 (
                     VelloExtractStep::ExtractAssets,
-                    VelloExtractStep::RunDiagnostics,
+                    VelloExtractStep::RecordMetrics,
                 )
                     .chain()
                     .after(VisibilitySystems::CheckVisibility),

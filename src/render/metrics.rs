@@ -84,7 +84,7 @@ impl Plugin for VelloRenderMetricsPlugin {
             .init_resource::<VelloEntityCountData>()
             .add_systems(
                 ExtractSchedule,
-                (sync_entity_count, sync_frame_profile).in_set(VelloExtractStep::RunDiagnostics),
+                (sync_entity_count, sync_frame_profile).in_set(VelloExtractStep::RecordMetrics),
             );
     }
 }
