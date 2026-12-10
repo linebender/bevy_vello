@@ -86,21 +86,15 @@ impl VelloFont {
         })
     }
 
-    #[expect(clippy::too_many_arguments, reason = "Common lint in bevy")]
-    pub(crate) fn render(
-        &self,
+    pub(crate) fn render_layout(
         scene: &mut Scene,
         mut transform: Affine,
-        value: &str,
-        style: &VelloTextStyle,
-        text_align: VelloTextAlign,
-        max_advance: Option<f32>,
+        layout: &Layout<Brush>,
+        brush: &Brush,
         text_anchor: VelloTextAnchor,
         ui_content: Option<Vec2>,
         clip: Option<vello::kurbo::Rect>,
     ) {
-        let layout = self.layout(value, style, text_align, max_advance);
-
         let text_w = layout.width() as f64;
         let text_h = layout.height() as f64;
 
@@ -172,7 +166,7 @@ impl VelloFont {
 
                 scene
                     .draw_glyphs(font)
-                    .brush(&style.brush)
+                    .brush(brush)
                     .hint(true)
                     .transform(transform)
                     .glyph_transform(glyph_xform)
@@ -323,13 +317,11 @@ mod tests {
         let layout = font.layout(text, &style, align, None);
         let baseline = layout.lines().next().unwrap().metrics().baseline;
         let mut scene = Scene::new();
-        font.render(
+        VelloFont::render_layout(
             &mut scene,
             Affine::IDENTITY,
-            text,
-            &style,
-            align,
-            None,
+            &layout,
+            &style.brush,
             VelloTextAnchor::TopLeft,
             None,
             None,
@@ -454,13 +446,11 @@ mod tests {
         let transform = Affine::new([0.0, 2.0, -2.0, 0.0, 500.0, 300.0]);
         for node in [None, Some(Vec2::new(200.0, 100.0))] {
             let mut scene = Scene::new();
-            font.render(
+            VelloFont::render_layout(
                 &mut scene,
                 transform,
-                "Hello",
-                &style,
-                align,
-                None,
+                &layout,
+                &style.brush,
                 VelloTextAnchor::Center,
                 node,
                 None,

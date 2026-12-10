@@ -25,9 +25,11 @@ impl Plugin for VelloTextIntegrationPlugin {
             .add_systems(
                 PostUpdate,
                 (
+                    systems::update_text_layouts
+                        .before(bevy::ui::UiSystems::Content)
+                        .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
                     (
                         insert_missing_aabbs::<VelloText2d>,
-                        systems::update_text_2d_aabb_on_asset_load,
                         systems::update_text_2d_aabb_on_change,
                     )
                         .chain()
