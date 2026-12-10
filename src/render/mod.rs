@@ -33,9 +33,6 @@ pub(crate) use plugin::VelloRenderPlugin;
 /// Diagnostic paths for extracted entity counts and encoded scene statistics.
 pub mod metrics;
 
-#[deprecated(note = "use render::metrics instead")]
-pub use metrics as diagnostics;
-
 /// A handle to the screen space render target shader.
 pub const RT_SHADER_HANDLE: Handle<Shader> = uuid_handle!("e7235b72-1181-4e18-a9f2-93b32026a820");
 
