@@ -83,8 +83,3 @@ svg = ["vello_svg"]
 lottie = ["velato"]
 text = ["parley"]
 default_font = ["bevy/default_font", "text"]
-
-[[bench]]
-name = "text_layout"
-harness = false
-required-features = ["default_font"]
