@@ -50,7 +50,7 @@ pub use vello_svg;
 /// Common components, settings, and drawing types for adding Vello content to a Bevy app.
 pub mod prelude {
     // Vendor re-exports
-    pub use crate::{Scene, vello_gpu};
+    pub use crate::vello_gpu;
     pub use vello_gpu::{kurbo, peniko};
 
     pub use crate::{
