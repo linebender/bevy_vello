@@ -581,7 +581,7 @@ impl ImageBindings {
         }
         let mut bytes = image.data.as_ref().to_vec();
         if image.alpha_type == ImageAlphaType::Alpha {
-            for pixel in bytes.chunks_exact_mut(4) {
+            for pixel in bytes.as_chunks_mut::<4>().0 {
                 let alpha = u16::from(pixel[3]);
                 for channel in &mut pixel[..3] {
                     *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
@@ -702,7 +702,7 @@ mod tests {
     }
 
     #[test]
-    fn reject_images_wider_or_taller_than_the_atlas() {
+    fn reject_images_above_the_registration_limit() {
         let mut assets = Assets::default();
         for (width, height) in [(8193, 1), (1, 8193)] {
             let handle = assets.add(Image::new_target_texture(

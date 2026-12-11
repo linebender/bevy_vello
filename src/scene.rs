@@ -17,7 +17,7 @@ enum Command {
     Draw {
         style: Style,
         transform: Affine,
-        brush: Brush,
+        brush: Box<Brush>,
         paint_transform: Affine,
         geometry: Geometry,
     },
@@ -28,10 +28,24 @@ enum Command {
         transform: Affine,
         path: BezPath,
     },
+    Clip {
+        fill: Fill,
+        transform: Affine,
+        path: BezPath,
+    },
+    BlurredRect {
+        path: BezPath,
+        transform: Affine,
+        rect: Rect,
+        color: vello_gpu::peniko::Color,
+        radius: f32,
+        deviation: f32,
+        invert: bool,
+    },
     Pop,
     Append(Affine, Scene),
     #[cfg(feature = "text")]
-    Glyphs(Glyphs),
+    Glyphs(Box<Glyphs>),
 }
 
 #[derive(Clone, Debug)]
@@ -127,7 +141,7 @@ impl Scene {
         Arc::make_mut(&mut self.0).push(Command::Draw {
             style,
             transform,
-            brush: brush.to_owned(),
+            brush: Box::new(brush.to_owned()),
             paint_transform: paint_transform.unwrap_or(Affine::IDENTITY),
             geometry,
         });
@@ -143,6 +157,48 @@ impl Scene {
             None,
             &rect,
         );
+    }
+    /// Draw a rounded rectangle with a Gaussian blur.
+    pub fn draw_blurred_rounded_rect(
+        &mut self,
+        transform: Affine,
+        rect: Rect,
+        color: vello_gpu::peniko::Color,
+        radius: f64,
+        std_dev: f64,
+    ) {
+        let extent = 2.5 * std_dev.max(0.);
+        self.draw_blurred_rounded_rect_in(
+            &rect.inflate(extent, extent),
+            transform,
+            rect,
+            color,
+            radius,
+            std_dev,
+            false,
+        );
+    }
+    /// Draw a blurred rounded rectangle within a shape, optionally inverting its coverage.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_blurred_rounded_rect_in(
+        &mut self,
+        shape: &impl Shape,
+        transform: Affine,
+        rect: Rect,
+        color: vello_gpu::peniko::Color,
+        radius: f64,
+        std_dev: f64,
+        invert: bool,
+    ) {
+        Arc::make_mut(&mut self.0).push(Command::BlurredRect {
+            path: shape.to_path(0.1),
+            transform,
+            rect,
+            color,
+            radius: radius as f32,
+            deviation: std_dev.max(0.) as f32,
+            invert,
+        });
     }
     /// Open a compositing layer clipped to the given shape.
     pub fn push_layer(
@@ -163,7 +219,11 @@ impl Scene {
     }
     /// Open a clipping layer.
     pub fn push_clip_layer(&mut self, fill: Fill, transform: Affine, shape: &impl Shape) {
-        self.push_layer(fill, BlendMode::default(), 1., transform, shape);
+        Arc::make_mut(&mut self.0).push(Command::Clip {
+            fill,
+            transform,
+            path: shape.to_path(0.1),
+        });
     }
     /// Close the current layer.
     pub fn pop_layer(&mut self) {
@@ -172,7 +232,7 @@ impl Scene {
 
     #[cfg(feature = "text")]
     pub(crate) fn glyphs(&mut self, run: Glyphs) {
-        Arc::make_mut(&mut self.0).push(Command::Glyphs(run));
+        Arc::make_mut(&mut self.0).push(Command::Glyphs(Box::new(run)));
     }
 
     #[cfg(all(test, feature = "text"))]
@@ -205,12 +265,20 @@ impl Scene {
             device,
             queue,
             stats,
+            layers: Vec::new(),
         };
         replay.scene(self, Affine::IDENTITY);
     }
 }
 
+#[derive(Clone, Copy)]
+enum LayerKind {
+    Clip,
+    Composite,
+}
+
 struct Replay<'a> {
+    layers: Vec<LayerKind>,
     target: &'a mut vello_gpu::Scene,
     #[cfg_attr(not(feature = "text"), allow(dead_code))]
     resources: &'a mut vello_gpu::Resources,
@@ -268,12 +336,48 @@ impl Replay<'_> {
                     self.target.set_fill_rule(*fill);
                     self.target
                         .push_layer(Some(path), Some(*blend), Some(*alpha), None, None);
+                    self.layers.push(LayerKind::Composite);
+                    self.stats.n_clips += 1;
+                    self.stats.n_open_clips += 1;
+                }
+                Command::BlurredRect {
+                    path,
+                    transform,
+                    rect,
+                    color,
+                    radius,
+                    deviation,
+                    invert,
+                } => {
+                    self.target.set_transform(parent * *transform);
+                    self.target.reset_paint_transform();
+                    self.target.set_paint(*color);
+                    self.target.set_fill_rule(Fill::NonZero);
+                    self.target
+                        .fill_blurred_rounded_rect_in(path, rect, *radius, *deviation, *invert);
+                    self.stats.n_paths += 1;
+                    self.stats.n_path_segs += path.segments().count() as u32;
+                }
+                Command::Clip {
+                    fill,
+                    transform,
+                    path,
+                } => {
+                    self.target.set_transform(parent * *transform);
+                    self.target.set_fill_rule(*fill);
+                    self.target.push_clip_path(path);
+                    self.layers.push(LayerKind::Clip);
                     self.stats.n_clips += 1;
                     self.stats.n_open_clips += 1;
                 }
                 Command::Pop => {
-                    self.target.pop_layer();
-                    self.stats.n_open_clips = self.stats.n_open_clips.saturating_sub(1);
+                    match self.layers.pop() {
+                        Some(LayerKind::Clip) => self.target.pop_clip(),
+                        Some(LayerKind::Composite) => self.target.pop_layer(),
+                        None => continue,
+                    }
+                    self.stats.n_clips += 1;
+                    self.stats.n_open_clips -= 1;
                 }
                 #[cfg(feature = "text")]
                 Command::Glyphs(run) => {
