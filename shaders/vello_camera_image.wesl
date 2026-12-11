@@ -4,7 +4,7 @@ import bevy_render::color_operations::{linear_to_srgb, srgb_to_linear, linear_rg
 @group(0) @binding(0) var camera_output: texture_2d<f32>;
 @group(0) @binding(1) var image_sampler: sampler;
 
-// Camera blending associates RGB with alpha. Vello image brushes use straight alpha.
+// Camera blending associates RGB with alpha. Vello GPU samples premultiplied sRGB through an unorm view.
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let c = textureSample(camera_output, image_sampler, in.uv);
@@ -26,5 +26,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let rgb = oklab_to_linear_rgb(straight);
     @else
     let rgb = straight;
-    return vec4(rgb, c.a);
+    return vec4(srgb_to_linear(linear_to_srgb(rgb) * c.a), c.a);
+}
+
+@fragment
+fn static_image(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+    let c = textureSample(camera_output, image_sampler, in.uv);
+    return vec4(srgb_to_linear(linear_to_srgb(c.rgb) * c.a), c.a);
 }

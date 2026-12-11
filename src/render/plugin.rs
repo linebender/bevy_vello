@@ -10,7 +10,7 @@ use bevy::{
     sprite_render::Material2dPlugin,
 };
 
-use super::{VelloCanvasSettings, VelloRenderSettings, composite, systems};
+use super::{VelloCanvasSettings, composite, systems};
 use crate::render::{
     RT_SHADER_HANDLE, VelloCanvasMaterial, VelloEntityCountData, VelloFrameProfileData,
     VelloRenderer, VelloView, VelloViewQueues, extract::VelloExtractStep,
@@ -21,9 +21,6 @@ use crate::render::{
 pub struct VelloRenderPlugin {
     /// Settings used for the canvas
     pub canvas_settings: VelloCanvasSettings,
-
-    /// Settings used for rendering with Vello
-    pub render_settings: VelloRenderSettings,
 }
 
 impl Plugin for VelloRenderPlugin {
@@ -51,7 +48,6 @@ impl Plugin for VelloRenderPlugin {
         };
 
         render_app
-            .insert_resource(self.render_settings.clone())
             .insert_resource(self.canvas_settings.clone())
             .init_resource::<VelloEntityCountData>()
             .init_resource::<VelloFrameProfileData>()
@@ -77,10 +73,6 @@ impl Plugin for VelloRenderPlugin {
                     .chain()
                     .after(Core2dSystems::MainPass)
                     .before(Core2dSystems::EarlyPostProcess),
-            )
-            .add_systems(
-                Render,
-                systems::render_settings_change_detection.in_set(RenderSystems::Cleanup),
             );
 
         app.add_plugins(ExtractComponentPlugin::<VelloView>::default());

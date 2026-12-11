@@ -6,6 +6,7 @@ use std::{
     },
 };
 
+use bevy::render::render_resource::TextureFormat;
 use bevy::{
     camera::RenderTarget,
     prelude::*,
@@ -16,7 +17,7 @@ use bevy::{
         view::screenshot::{Screenshot, ScreenshotCaptured},
     },
 };
-use bevy_vello::{VelloPlugin, prelude::*, render::VelloViewRendered, vello::wgpu::TextureFormat};
+use bevy_vello::{VelloPlugin, prelude::*, render::VelloViewRendered};
 
 use super::Case;
 

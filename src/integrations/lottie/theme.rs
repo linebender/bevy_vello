@@ -8,7 +8,7 @@ use velato::{
     Composition,
     model::{Brush, Shape},
 };
-use vello::peniko::color::DynamicColor;
+use vello_gpu::peniko::color::DynamicColor;
 
 #[derive(PartialEq, Component, Default, Clone, Debug, Reflect)]
 #[reflect(Component)]
@@ -69,7 +69,7 @@ impl Theme {
             };
             // Convert Bevy color to peniko::Color
             let target_color = target_color.to_srgba();
-            let target_color = vello::peniko::Color::new([
+            let target_color = vello_gpu::peniko::Color::new([
                 target_color.red as _,
                 target_color.green as _,
                 target_color.blue as _,
@@ -84,7 +84,7 @@ impl Theme {
 }
 
 /// A helper method to recolor a shape with a target color.
-fn recolor_shape(shape: &mut Shape, target_color: vello::peniko::Color) {
+fn recolor_shape(shape: &mut Shape, target_color: vello_gpu::peniko::Color) {
     match shape {
         velato::model::Shape::Group(shapes, _) => {
             for shape in shapes.iter_mut() {
@@ -101,18 +101,18 @@ fn recolor_shape(shape: &mut Shape, target_color: vello::peniko::Color) {
 }
 
 /// A helper method to recolor a brush with a target color.
-fn recolor_brush(brush: &mut Brush, target_color: vello::peniko::Color) {
+fn recolor_brush(brush: &mut Brush, target_color: vello_gpu::peniko::Color) {
     match brush {
         velato::model::Brush::Fixed(brush) => match brush {
-            vello::peniko::Brush::Solid(solid) => {
+            vello_gpu::peniko::Brush::Solid(solid) => {
                 *solid = target_color;
             }
-            vello::peniko::Brush::Gradient(gradient) => {
+            vello_gpu::peniko::Brush::Gradient(gradient) => {
                 for stop in gradient.stops.0.as_mut() {
                     stop.color = DynamicColor::from_alpha_color(target_color);
                 }
             }
-            vello::peniko::Brush::Image(_) => {}
+            vello_gpu::peniko::Brush::Image(_) => {}
         },
         velato::model::Brush::Animated(brush) => match brush {
             velato::model::animated::Brush::Solid(brush) => match brush {

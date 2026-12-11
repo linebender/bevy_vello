@@ -4,7 +4,7 @@ use parley::{
     FontContext, LayoutContext,
     fontique::{Collection, CollectionOptions, SourceCache},
 };
-use vello::peniko::Brush;
+use vello_gpu::peniko::Brush;
 
 static GLOBAL_FONT_CONTEXT: std::sync::OnceLock<FontContext> = std::sync::OnceLock::new();
 

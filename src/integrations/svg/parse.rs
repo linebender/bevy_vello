@@ -13,7 +13,8 @@ pub fn load_svg_from_bytes(bytes: &[u8]) -> Result<VelloSvg, VectorLoaderError> 
         usvg::Tree::from_str(svg_str, &usvg::Options::default()).map_err(vello_svg::Error::Svg)?;
 
     // Process the loaded SVG into Vello-compatible data
-    let scene = vello_svg::render_tree(&tree);
+    let mut scene = crate::Scene::new();
+    vello_svg::append_tree(&mut scene, &tree);
 
     let width = tree.size().width();
     let height = tree.size().height();

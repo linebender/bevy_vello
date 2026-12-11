@@ -8,7 +8,7 @@ use bevy::{
     ui::{CalculatedClip, ComputedStackIndex},
 };
 use bevy::{camera::visibility::VisibleEntities, render::sync_world::RenderEntity};
-use vello::kurbo::Affine;
+use vello_gpu::kurbo::Affine;
 
 use super::{
     ShapedText, UiTextLayout, UiVelloText, VelloFont, VelloText2d, VelloTextAnchor, WorldTextLayout,
@@ -18,7 +18,7 @@ use crate::render::{VelloEntityCountData, VelloView, prepare::PreparedAffine};
 #[derive(Component, Clone)]
 pub struct ExtractedVelloText2d {
     pub layout: ShapedText,
-    pub brush: vello::peniko::Brush,
+    pub brush: vello_gpu::peniko::Brush,
     pub text_anchor: VelloTextAnchor,
     pub transform: GlobalTransform,
 }
@@ -26,7 +26,7 @@ pub struct ExtractedVelloText2d {
 #[derive(Component, Clone)]
 pub struct ExtractedUiVelloText {
     pub layout: ShapedText,
-    pub brush: vello::peniko::Brush,
+    pub brush: vello_gpu::peniko::Brush,
     pub text_anchor: VelloTextAnchor,
     pub ui_transform: UiGlobalTransform,
     pub ui_node: ComputedNode,

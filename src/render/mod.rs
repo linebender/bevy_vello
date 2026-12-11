@@ -1,7 +1,5 @@
 //! Components and logic for rendering.
 
-use std::sync::{Arc, Mutex};
-
 use bevy::{
     asset::uuid_handle,
     camera::visibility::RenderLayers,
@@ -18,7 +16,7 @@ use bevy::{
     shader::ShaderRef,
     sprite_render::{Material2d, Material2dKey},
 };
-use vello::{AaConfig, AaSupport, kurbo::Affine};
+use vello_gpu::kurbo::Affine;
 
 mod composite;
 pub mod images;
@@ -70,12 +68,10 @@ impl Material2d for VelloCanvasMaterial {
         _layout: &MeshVertexBufferLayoutRef,
         _key: Material2dKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
-        // FIXME: Vello isn't obeying transparency on render_to_surface call.
-        // See https://github.com/linebender/vello/issues/549
         if let Some(target) = descriptor.fragment.as_mut() {
             let mut_targets = &mut target.targets;
             if let Some(Some(target)) = mut_targets.get_mut(0) {
-                target.blend = Some(vello::wgpu::BlendState::ALPHA_BLENDING);
+                target.blend = Some(wgpu::BlendState::ALPHA_BLENDING);
             }
         }
 
@@ -94,58 +90,31 @@ impl Material2d for VelloCanvasMaterial {
     }
 }
 
-/// Render-world resource that shares a Vello renderer behind a mutex.
-#[derive(Resource, Deref, DerefMut)]
-pub struct VelloRenderer(Arc<Mutex<vello::Renderer>>);
-
-impl VelloRenderer {
-    /// Initialize a renderer on `device` using the CPU setting from `settings`.
-    /// All antialiasing modes are enabled so the mode can be selected when rendering.
-    pub fn try_new(
-        device: &vello::wgpu::Device,
-        settings: &VelloRenderSettings,
-    ) -> Result<Self, vello::Error> {
-        vello::Renderer::new(
-            device,
-            vello::RendererOptions {
-                use_cpu: settings.use_cpu,
-                // TODO: Vello doesn't currently allow adding additional AA support after
-                // initialization, so we need to use all support modes here instead.
-                antialiasing_support: AaSupport::all(),
-                num_init_threads: None,
-                pipeline_cache: None,
-            },
-        )
-        .map(Mutex::new)
-        .map(Arc::new)
-        .map(VelloRenderer)
-    }
+/// GPU renderer and its persistent glyph resources.
+#[derive(Resource)]
+pub struct VelloRenderer {
+    /// Native renderer for RGBA8 view canvases.
+    pub renderer: vello_gpu::Renderer,
+    /// Persistent resources for this renderer.
+    pub resources: bevy::platform::cell::SyncCell<vello_gpu::Resources>,
 }
 
 impl FromWorld for VelloRenderer {
     fn from_world(world: &mut World) -> Self {
-        match VelloRenderer::try_new(
-            world.get_resource::<RenderDevice>().unwrap().wgpu_device(),
-            world.get_resource::<VelloRenderSettings>().unwrap(),
-        ) {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::error!(
-                    "Attempting safe-mode fallback, failed to initialize renderer: {e:}"
-                );
-                {
-                    let mut settings = world.get_resource_mut::<VelloRenderSettings>().unwrap();
-                    settings.use_cpu = true;
-                    settings.antialiasing = AaConfig::Area;
-                }
-                match VelloRenderer::try_new(
-                    world.get_resource::<RenderDevice>().unwrap().wgpu_device(),
-                    world.get_resource::<VelloRenderSettings>().unwrap(),
-                ) {
-                    Ok(r) => r,
-                    Err(e) => panic!("Failed to start vello: {e}"),
-                }
-            }
+        let device = world.resource::<RenderDevice>().wgpu_device();
+        let queue = world.resource::<bevy::render::renderer::RenderQueue>();
+        let (renderer, resources) = vello_gpu::Renderer::new(
+            device,
+            queue,
+            &vello_gpu::RenderTargetConfig {
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                width: 1,
+                height: 1,
+            },
+        );
+        Self {
+            renderer,
+            resources: bevy::platform::cell::SyncCell::new(resources),
         }
     }
 }
@@ -154,25 +123,6 @@ impl FromWorld for VelloRenderer {
 #[derive(Resource, Deref, DerefMut, Default)]
 #[cfg(feature = "lottie")]
 pub struct VelatoRenderer(velato::Renderer);
-
-/// Render settings for Vello.
-#[derive(Resource, Clone)]
-pub struct VelloRenderSettings {
-    /// Use CPU instead of GPU
-    pub use_cpu: bool,
-
-    /// Which antialiasing strategy to use
-    pub antialiasing: AaConfig,
-}
-
-impl Default for VelloRenderSettings {
-    fn default() -> Self {
-        Self {
-            use_cpu: false,
-            antialiasing: AaConfig::Area,
-        }
-    }
-}
 
 /// Canvas settings for Vello.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
@@ -316,7 +266,7 @@ mod tests {
             world_to_clip_local: local_to_view.inverse(),
         };
         let (affine, rect) = systems::to_vello_clip(&region).unwrap();
-        let corner = affine * vello::kurbo::Point::new(rect.x1, rect.y1);
+        let corner = affine * vello_gpu::kurbo::Point::new(rect.x1, rect.y1);
         assert!((corner.x - 20.).abs() < 1e-5 && (corner.y - 30.).abs() < 1e-5);
     }
 

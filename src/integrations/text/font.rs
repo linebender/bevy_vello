@@ -1,13 +1,10 @@
+use crate::{Scene, scene::Glyphs};
 use bevy::{prelude::*, reflect::TypePath, render::render_asset::RenderAsset};
 use parley::{
     FontFamily, FontStyle, FontVariation, FontVariations, Layout, PositionedLayoutItem,
     RangedBuilder, StyleProperty, setting::Tag,
 };
-use vello::{
-    Scene,
-    kurbo::Affine,
-    peniko::{Brush, Fill},
-};
+use vello_gpu::{kurbo::Affine, peniko::Brush};
 
 use super::{VelloFontAxes, VelloTextAnchor, context::LOCAL_FONT_CONTEXT};
 use crate::{
@@ -93,7 +90,7 @@ impl VelloFont {
         brush: &Brush,
         text_anchor: VelloTextAnchor,
         ui_content: Option<Vec2>,
-        clip: Option<vello::kurbo::Rect>,
+        clip: Option<vello_gpu::kurbo::Rect>,
     ) {
         let text_w = layout.width() as f64;
         let text_h = layout.height() as f64;
@@ -123,10 +120,10 @@ impl VelloFont {
             }
             // Map clip-rect corners to layout space, extract Y-axis AABB.
             let corners = [
-                inv * vello::kurbo::Point::new(r.x0, r.y0),
-                inv * vello::kurbo::Point::new(r.x1, r.y0),
-                inv * vello::kurbo::Point::new(r.x0, r.y1),
-                inv * vello::kurbo::Point::new(r.x1, r.y1),
+                inv * vello_gpu::kurbo::Point::new(r.x0, r.y0),
+                inv * vello_gpu::kurbo::Point::new(r.x1, r.y0),
+                inv * vello_gpu::kurbo::Point::new(r.x0, r.y1),
+                inv * vello_gpu::kurbo::Point::new(r.x1, r.y1),
             ];
             let y_min = corners.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
             let y_max = corners
@@ -164,22 +161,22 @@ impl VelloFont {
                     .skew()
                     .map(|angle| Affine::skew(angle.to_radians().tan() as f64, 0.0));
 
-                scene
-                    .draw_glyphs(font)
-                    .brush(brush)
-                    .hint(true)
-                    .transform(transform)
-                    .glyph_transform(glyph_xform)
-                    .font_size(font_size)
-                    .normalized_coords(run.normalized_coords())
-                    .draw(
-                        Fill::NonZero,
-                        glyph_run.positioned_glyphs().map(|glyph| vello::Glyph {
-                            id: glyph.id,
-                            x: glyph.x,
-                            y: glyph.y,
-                        }),
-                    );
+                scene.glyphs(Glyphs {
+                    font: font.clone(),
+                    size: font_size,
+                    brush: brush.clone(),
+                    transform,
+                    glyph_transform: glyph_xform.unwrap_or(Affine::IDENTITY),
+                    coords: run.normalized_coords().to_vec(),
+                    glyphs: glyph_run
+                        .positioned_glyphs()
+                        .map(|g| glifo::Glyph {
+                            id: g.id,
+                            x: g.x,
+                            y: g.y,
+                        })
+                        .collect(),
+                });
             }
         }
     }
@@ -326,7 +323,7 @@ mod tests {
             None,
             None,
         );
-        let glyphs = &scene.encoding().resources.glyphs;
+        let glyphs = &scene.first_glyph_run().glyphs;
         assert_eq!(glyphs.len(), 2);
         assert!(glyphs.iter().any(|glyph| glyph.y > baseline));
     }
@@ -438,7 +435,7 @@ mod tests {
         let style = VelloTextStyle::default();
         let align = VelloTextAlign::Start;
         let layout = font.layout("Hello", &style, align, None);
-        let center = vello::kurbo::Point::new(
+        let center = vello_gpu::kurbo::Point::new(
             f64::from(layout.width()) / 2.0,
             f64::from(layout.height()) / 2.0,
         );
@@ -455,8 +452,8 @@ mod tests {
                 node,
                 None,
             );
-            let run = &scene.encoding().resources.glyph_runs[0];
-            let rendered_center = run.transform.to_kurbo() * center;
+            let run = scene.first_glyph_run();
+            let rendered_center = run.transform * center;
             assert!(rendered_center.distance((500.0, 300.0).into()) < 0.001);
         }
     }

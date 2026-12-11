@@ -8,12 +8,12 @@ use bevy::prelude::*;
 
 /// A renderable scene in the world.
 ///
-/// A simple newtype component wrapper for [`vello::Scene`].
+/// A simple newtype component wrapper for [`crate::Scene`].
 #[derive(Component, Default, Clone, Deref, DerefMut)]
 #[require(Transform, Visibility, VisibilityClass)]
 #[cfg_attr(feature = "picking", require(Pickable))]
 #[component(on_add = visibility::add_visibility_class::<VelloScene2d>)]
-pub struct VelloScene2d(Box<vello::Scene>);
+pub struct VelloScene2d(crate::Scene);
 
 impl VelloScene2d {
     /// Create an empty Vello scene component for a world-space entity.
@@ -22,19 +22,19 @@ impl VelloScene2d {
     }
 }
 
-impl From<vello::Scene> for VelloScene2d {
-    fn from(scene: vello::Scene) -> Self {
-        Self(Box::new(scene))
+impl From<crate::Scene> for VelloScene2d {
+    fn from(scene: crate::Scene) -> Self {
+        Self(scene)
     }
 }
 
 /// A renderable scene that may be used in Bevy UI.
 ///
-/// A simple newtype component wrapper for [`vello::Scene`].
+/// A simple newtype component wrapper for [`crate::Scene`].
 #[derive(Component, Default, Clone, Deref, DerefMut)]
 #[require(UiTransform, Visibility, VisibilityClass)]
 #[component(on_add = visibility::add_visibility_class::<UiVelloScene>)]
-pub struct UiVelloScene(Box<vello::Scene>);
+pub struct UiVelloScene(crate::Scene);
 
 impl UiVelloScene {
     /// Create an empty Vello scene component for a UI entity.
@@ -43,8 +43,8 @@ impl UiVelloScene {
     }
 }
 
-impl From<vello::Scene> for UiVelloScene {
-    fn from(scene: vello::Scene) -> Self {
-        Self(Box::new(scene))
+impl From<crate::Scene> for UiVelloScene {
+    fn from(scene: crate::Scene) -> Self {
+        Self(scene)
     }
 }

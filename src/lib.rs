@@ -41,18 +41,21 @@ pub mod render;
 pub use parley;
 #[cfg(feature = "lottie")]
 pub use velato;
-pub use vello;
+pub use vello_gpu;
+mod scene;
+pub use scene::Scene;
 #[cfg(feature = "svg")]
 pub use vello_svg;
 
 /// Common components, settings, and drawing types for adding Vello content to a Bevy app.
 pub mod prelude {
     // Vendor re-exports
-    pub use vello::{self, kurbo, peniko};
+    pub use crate::vello_gpu;
+    pub use vello_gpu::{kurbo, peniko};
 
     pub use crate::{
         integrations::scene::{UiVelloScene, VelloScene2d},
-        render::{VelloRenderSettings, VelloView, images::VelloImages},
+        render::{VelloView, images::VelloImages},
     };
 
     #[cfg(feature = "lottie")]

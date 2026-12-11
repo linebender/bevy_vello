@@ -27,11 +27,7 @@ fn main() {
 
     app.add_plugins(DefaultPlugins)
         .add_plugins(FreeCameraPlugin)
-        .add_plugins(VelloPlugin {
-            use_cpu: false,
-            antialiasing: vello::AaConfig::Msaa8,
-            ..default()
-        })
+        .add_plugins(VelloPlugin::default())
         .add_systems(Startup, setup)
         .add_systems(Update, cube_rotator_system)
         .add_plugins(ExtractComponentPlugin::<VelloTarget>::default());
@@ -71,7 +67,7 @@ fn setup(
             sample_count: 1,
             usage: TextureUsages::TEXTURE_BINDING
                 | TextureUsages::COPY_DST
-                | TextureUsages::STORAGE_BINDING,
+                | TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
         },
         ..default()
@@ -110,15 +106,19 @@ fn setup(
 }
 
 fn render_texture(
-    renderer: Res<VelloRenderer>,
-    render_settings: Res<VelloRenderSettings>,
+    mut renderer: ResMut<VelloRenderer>,
     target: Single<&VelloTarget>,
     device: Res<RenderDevice>,
     gpu_images: Res<RenderAssets<GpuImage>>,
     queue: Res<RenderQueue>,
     time: Res<Time>,
 ) {
-    let mut scene = vello::Scene::default();
+    let Some(gpu_image) = gpu_images.get(target.0.id()) else {
+        return;
+    };
+    let mut scene = vello_gpu::Scene::new(512, 512);
+    scene.set_paint(peniko::Color::WHITE);
+    scene.fill_rect(&kurbo::Rect::new(0., 0., 512., 512.));
     // Animate the scene
     let sin_time = time.elapsed_secs().sin().mul_add(0.5, 0.5);
     let c = Vec3::lerp(
@@ -126,32 +126,29 @@ fn render_texture(
         Vec3::new(1.0, 0.0, 1.0),
         sin_time + 0.5,
     );
-    scene.fill(
-        peniko::Fill::NonZero,
-        kurbo::Affine::translate((128.0, 128.0)),
-        peniko::Color::new([c.x, c.y, c.z, 1.]),
-        None,
-        &kurbo::RoundedRect::new(0.0, 0.0, 256.0, 256.0, (sin_time as f64) * 128.0),
-    );
-
-    let gpu_image = gpu_images.get(target.0.id()).unwrap();
-    let params = vello::RenderParams {
-        base_color: vello::peniko::Color::WHITE,
-        width: gpu_image.size_2d().x,
-        height: gpu_image.size_2d().y,
-        antialiasing_method: render_settings.antialiasing,
-    };
+    scene.set_paint(peniko::Color::new([c.x, c.y, c.z, 1.]));
+    scene.set_transform(kurbo::Affine::translate((128., 128.)));
+    scene.fill_path(&kurbo::Shape::to_path(
+        &kurbo::RoundedRect::new(0., 0., 256., 256., f64::from(sin_time) * 128.),
+        0.1,
+    ));
+    let mut encoder = device.create_command_encoder(&default());
+    let renderer = &mut *renderer;
     renderer
-        .lock()
-        .unwrap()
-        .render_to_texture(
-            device.wgpu_device(),
-            &queue,
+        .renderer
+        .render(
             &scene,
-            &gpu_image.texture_view,
-            &params,
+            renderer.resources.get(),
+            &mut encoder,
+            vello_gpu::RenderTarget {
+                view: &gpu_image.texture_view,
+                depth_view: None,
+            },
+            &default(),
+            default(),
         )
         .unwrap();
+    queue.submit([encoder.finish()]);
 }
 
 /// Rotates the outer cube (main pass)

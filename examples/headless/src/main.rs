@@ -1,3 +1,4 @@
+use bevy::render::render_resource::TextureFormat;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -14,11 +15,7 @@ use bevy::{
         view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
     },
 };
-use bevy_vello::{
-    VelloPlugin,
-    prelude::*,
-    vello::{peniko::color::AlphaColor, wgpu::TextureFormat},
-};
+use bevy_vello::{VelloPlugin, prelude::*, vello_gpu::peniko::color::AlphaColor};
 
 #[derive(Resource)]
 struct ScreenshotTarget(Handle<Image>);

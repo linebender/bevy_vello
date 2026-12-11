@@ -6,7 +6,7 @@
 
 [![Linebender Zulip](https://img.shields.io/badge/Linebender-%23vello-blue?logo=Zulip)](https://xi.zulipchat.com/#narrow/channel/197075-vello)
 [![MIT/Apache 2.0](https://img.shields.io/badge/license-MIT%2FApache-blue.svg)](#license)
-[![Vello](https://img.shields.io/badge/vello-v0.12.0-purple.svg)](https://crates.io/crates/vello)
+[![Vello](https://img.shields.io/badge/vello__gpu-v0.5.0-purple.svg)](https://crates.io/crates/vello_gpu)
 [![Following released Bevy versions](https://img.shields.io/badge/bevy%20tracking-released%20version-lightblue)](https://bevyengine.org/learn/quick-start/plugin-development/#main-branch-tracking)\
 [![Dependency status](https://deps.rs/repo/github/linebender/bevy_vello/status.svg)](https://deps.rs/repo/github/linebender/bevy_vello)
 [![Crates.io](https://img.shields.io/crates/v/bevy_vello.svg)](https://crates.io/crates/bevy_vello)
@@ -17,7 +17,7 @@
 
 </div>
 
-`bevy_vello` provides rendering with vello in bevy. Vello is a cross-platform, 2D compute-centric vector graphics rendering library. There is support for rendering scenes, text, svgs, and lotties. Each can be rendered in UI or World space. Picking is also supported.
+`bevy_vello` provides rendering with vello in bevy. Vello GPU preprocesses paths on the CPU and rasterizes and composites them on the GPU. There is support for rendering scenes, text, svgs, and lotties. Each can be rendered in UI or World space. Picking is also supported.
 
 Quickstart to run an example:
 
@@ -29,7 +29,8 @@ cargo run -p <example name>
 
 | Bevy | bevy_vello | Vello | vello_svg (SVG) | Velato (Lottie) | Parley (text) |
 | --- | --- | --- | --- | --- | --- |
-| 0.20 | 0.15, `main` | 0.12 | 0.12 | 0.13 | 0.11 |
+| 0.20 | `main` | `vello_gpu` 0.5 | 0.12 | 0.13 | 0.11 |
+| 0.20 | 0.15 | 0.12 | 0.12 | 0.13 | 0.11 |
 | 0.19 | 0.14 | 0.9 | 0.10 | 0.11 | 0.7 |
 | 0.18 | 0.13 | 0.7 | 0.9 | 0.9 | 0.7 |
 | 0.17 | 0.12 | 0.6 | 0.8 | 0.8 | 0.7 |
@@ -41,6 +42,14 @@ cargo run -p <example name>
 | 0.13 | 0.4.2 | 0.1 | 0.2 | 0.2 | — |
 | 0.13 | 0.1.0–0.4.1 | 0.1 | 0.1 | 0.1 | — |
 | < 0.13 | Unsupported | — | — | — | — |
+
+### Migrating from the compute renderer
+
+Record local geometry in `bevy_vello::Scene` or draw directly on `VelloScene2d`
+and `UiVelloScene`. The plugin applies the view transform before Vello GPU
+rasterizes each path. Use `vello_gpu` from the prelude for native rendering to
+a texture. The compute renderer’s `use_cpu` and MSAA settings have been removed.
+With the `svg` feature, `vello_svg::append` can record directly into a scene.
 
 ## Cargo features
 
@@ -65,8 +74,7 @@ cargo run -p <example name>
 
 ### Web platform
 
-Because Vello relies heavily on compute shaders, we rely on the emerging WebGPU standard to run on the web.
-Until browser support becomes widespread, it will probably be necessary to use development browser versions (e.g. Chrome Canary) and explicitly enable WebGPU.
+The web examples use Bevy’s WebGPU backend.
 
 This uses [`cargo-run-wasm`](https://github.com/rukai/cargo-run-wasm) to build the example for web, and host a local server for it
 
@@ -79,9 +87,6 @@ cargo run_wasm -p text
 ```
 
 There is also a web demo [available here](https://linebender.github.io/bevy_vello) on supporting web browsers.
-
-> [!WARNING]
-> The web is not currently a primary target for Vello, and WebGPU implementations are incomplete, so you might run into issues running this example.
 
 ## Community
 
