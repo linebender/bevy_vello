@@ -35,6 +35,7 @@ fn linear_from_srgba(srgba: vec4<f32>) -> vec4<f32> {
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let uv = frag_coord_to_uv(in.position.xy, view.viewport);
     let color = textureSample(texture, texture_sampler, uv);
-    let color_converted = linear_from_srgba(color);
+    if color.a == 0.0 { return vec4(0.0); }
+    let color_converted = linear_from_srgba(vec4(color.rgb / color.a, color.a));
     return color_converted;
 }

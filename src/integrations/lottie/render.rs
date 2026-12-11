@@ -8,7 +8,7 @@ use bevy::{
     ui::ComputedStackIndex,
 };
 use bevy::{camera::visibility::VisibleEntities, render::sync_world::RenderEntity};
-use vello::kurbo::Affine;
+use vello_gpu::kurbo::Affine;
 
 use super::{Playhead, Theme, VelloLottieAnchor, asset::VelloLottie};
 use crate::integrations::lottie::{UiVelloLottie, VelloLottie2d};

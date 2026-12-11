@@ -34,7 +34,7 @@ fn setup_camera(mut commands: Commands) {
 }
 
 fn setup_worldspace_text(mut commands: Commands, asset_server: ResMut<AssetServer>) {
-    let brush = vello::peniko::Brush::Solid(vello::peniko::Color::WHITE);
+    let brush = peniko::Brush::Solid(peniko::Color::WHITE);
 
     commands.spawn((
         VelloText2d {

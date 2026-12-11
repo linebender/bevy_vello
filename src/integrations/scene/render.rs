@@ -7,7 +7,7 @@ use bevy::render::sync_world::TemporaryRenderEntity;
 use bevy::render::view::ExtractedView;
 use bevy::ui::ComputedStackIndex;
 use bevy::{camera::visibility::VisibleEntities, render::sync_world::RenderEntity};
-use vello::kurbo::Affine;
+use vello_gpu::kurbo::Affine;
 
 use crate::integrations::scene::{UiVelloScene, VelloScene2d};
 use crate::render::prepare::PreparedAffine;

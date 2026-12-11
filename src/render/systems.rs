@@ -1,12 +1,12 @@
+use crate::Scene;
 use bevy::{
     prelude::*,
     render::renderer::{CurrentView, RenderDevice, RenderQueue},
 };
-use vello::{RenderParams, Scene};
 
 use super::{
-    VelloFrameProfileData, VelloRenderSettings, VelloRenderer, VelloViewQueues,
-    VelloWorldRenderItem, extract::DrawView, prepare::PreparedAffine,
+    VelloFrameProfileData, VelloRenderer, VelloViewQueues, VelloWorldRenderItem, extract::DrawView,
+    prepare::PreparedAffine,
 };
 #[cfg(feature = "lottie")]
 use crate::integrations::lottie::render::{ExtractedUiVelloLottie, ExtractedVelloLottie2d};
@@ -25,14 +25,17 @@ use crate::{
 /// Convert a clipping region from its node-local coordinates to a Vello layer.
 pub(super) fn to_vello_clip(
     region: &bevy::ui::CalculatedClipRect,
-) -> Option<(vello::kurbo::Affine, vello::kurbo::Rect)> {
+) -> Option<(vello_gpu::kurbo::Affine, vello_gpu::kurbo::Rect)> {
     let rect = to_kurbo_clip(region.rect)?;
     let transform = region.world_to_clip_local.inverse().to_cols_array();
-    Some((vello::kurbo::Affine::new(transform.map(f64::from)), rect))
+    Some((
+        vello_gpu::kurbo::Affine::new(transform.map(f64::from)),
+        rect,
+    ))
 }
 
 /// Clamp unbounded overflow axes to finite coordinates Vello can rasterize.
-pub(super) fn to_kurbo_clip(r: Rect) -> Option<vello::kurbo::Rect> {
+pub(super) fn to_kurbo_clip(r: Rect) -> Option<vello_gpu::kurbo::Rect> {
     /// Generous bound that exceeds any real viewport while staying far from
     /// floating-point precision limits. 1e7 ≈ 10 million pixels.
     const CLIP_BOUND: f64 = 1e7;
@@ -47,7 +50,7 @@ pub(super) fn to_kurbo_clip(r: Rect) -> Option<vello::kurbo::Rect> {
         return None;
     }
 
-    Some(vello::kurbo::Rect::new(
+    Some(vello_gpu::kurbo::Rect::new(
         x0.clamp(-CLIP_BOUND, CLIP_BOUND),
         y0.clamp(-CLIP_BOUND, CLIP_BOUND),
         x1.clamp(-CLIP_BOUND, CLIP_BOUND),
@@ -192,13 +195,14 @@ pub fn render_frame(
     current: Res<CurrentView>,
     world_scenes: Query<&ExtractedVelloScene2d>,
     ui_scenes: Query<&ExtractedUiVelloScene>,
-    mut last_images: Local<bevy::platform::collections::HashSet<u64>>,
+    mut bindings: ResMut<super::images::ImageBindings>,
+    mut native: Local<Option<vello_gpu::Scene>>,
     canvases: Query<&super::composite::ViewCanvas, With<VelloView>>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
-    renderer: Res<VelloRenderer>,
+    mut renderer: ResMut<VelloRenderer>,
     #[cfg(feature = "lottie")] mut velato_renderer: ResMut<super::VelatoRenderer>,
-    render_settings: Res<VelloRenderSettings>,
+    mut ctx: bevy::render::renderer::RenderContext,
     queues: Res<VelloViewQueues>,
     mut frame_profile: ResMut<VelloFrameProfileData>,
 ) {
@@ -235,11 +239,11 @@ pub fn render_frame(
                 }
                 if *alpha < 1.0 {
                     scene_buffer.push_layer(
-                        vello::peniko::Fill::NonZero,
-                        vello::peniko::Mix::Normal,
+                        vello_gpu::peniko::Fill::NonZero,
+                        vello_gpu::peniko::Mix::Normal,
                         *alpha,
                         *affine,
-                        &vello::kurbo::Rect::new(
+                        &vello_gpu::kurbo::Rect::new(
                             0.0,
                             0.0,
                             asset.composition.width as f64,
@@ -270,11 +274,16 @@ pub fn render_frame(
                 }
                 if *alpha < 1.0 {
                     scene_buffer.push_layer(
-                        vello::peniko::Fill::NonZero,
-                        vello::peniko::Mix::Normal,
+                        vello_gpu::peniko::Fill::NonZero,
+                        vello_gpu::peniko::Mix::Normal,
                         *alpha,
                         *affine,
-                        &vello::kurbo::Rect::new(0.0, 0.0, asset.width as f64, asset.height as f64),
+                        &vello_gpu::kurbo::Rect::new(
+                            0.0,
+                            0.0,
+                            asset.width as f64,
+                            asset.height as f64,
+                        ),
                     );
                 }
                 scene_buffer.append(&asset.scene, Some(*affine));
@@ -339,9 +348,9 @@ pub fn render_frame(
         let Some(rects) = clip.rects() else { continue };
         let mut layers = 0;
         #[cfg(feature = "text")]
-        let mut clip_bounds: Option<vello::kurbo::Rect> = None;
+        let mut clip_bounds: Option<vello_gpu::kurbo::Rect> = None;
         for (affine, rect) in rects.iter().filter_map(to_vello_clip) {
-            scene_buffer.push_clip_layer(vello::peniko::Fill::NonZero, affine, &rect);
+            scene_buffer.push_clip_layer(vello_gpu::peniko::Fill::NonZero, affine, &rect);
             layers += 1;
             #[cfg(feature = "text")]
             {
@@ -371,11 +380,11 @@ pub fn render_frame(
             } => {
                 if *alpha < 1.0 {
                     scene_buffer.push_layer(
-                        vello::peniko::Fill::NonZero,
-                        vello::peniko::Mix::Normal,
+                        vello_gpu::peniko::Fill::NonZero,
+                        vello_gpu::peniko::Mix::Normal,
                         *alpha,
                         *affine,
-                        &vello::kurbo::Rect::new(
+                        &vello_gpu::kurbo::Rect::new(
                             0.0,
                             0.0,
                             asset.composition.width as f64,
@@ -404,11 +413,16 @@ pub fn render_frame(
             } => {
                 if *alpha < 1.0 {
                     scene_buffer.push_layer(
-                        vello::peniko::Fill::NonZero,
-                        vello::peniko::Mix::Normal,
+                        vello_gpu::peniko::Fill::NonZero,
+                        vello_gpu::peniko::Mix::Normal,
                         *alpha,
                         *affine,
-                        &vello::kurbo::Rect::new(0.0, 0.0, asset.width as f64, asset.height as f64),
+                        &vello_gpu::kurbo::Rect::new(
+                            0.0,
+                            0.0,
+                            asset.width as f64,
+                            asset.height as f64,
+                        ),
                     );
                 }
                 scene_buffer.append(&asset.scene, Some(*affine));
@@ -447,63 +461,36 @@ pub fn render_frame(
         }
     }
 
-    frame_profile.n_paths += scene_buffer.encoding().n_paths;
-    frame_profile.n_path_segs += scene_buffer.encoding().n_path_segments;
-    frame_profile.n_clips += scene_buffer.encoding().n_clips;
-    frame_profile.n_open_clips += scene_buffer.encoding().n_open_clips;
-    #[cfg(feature = "text")]
-    {
-        frame_profile.n_glyphs += scene_buffer.encoding().resources.glyphs.len() as u32;
-        frame_profile.n_glyph_runs += scene_buffer.encoding().resources.glyph_runs.len() as u32;
-    }
-
-    let mut renderer = renderer.lock().unwrap();
-    // Vello 0.10 can discard its GPU atlas on a solid-only pass while retaining
-    // CPU residency. Refresh brushes when they reappear, including native images.
-    let images = scene_buffer
-        .encoding()
-        .resources
-        .patches
-        .iter()
-        .filter_map(|patch| {
-            if let vello_encoding::Patch::Image { image, .. } = patch {
-                Some(image)
-            } else {
-                None
-            }
-        });
-    for image in images.clone() {
-        if !last_images.contains(&image.data.id()) {
-            renderer.mark_override_image_dirty(image);
-        }
-    }
-    last_images.clear();
-    last_images.extend(images.map(|image| image.data.id()));
+    let renderer = &mut *renderer;
+    let size = (
+        canvas.size.x.try_into().unwrap(),
+        canvas.size.y.try_into().unwrap(),
+    );
+    let native = native.get_or_insert_with(|| vello_gpu::Scene::new(size.0, size.1));
+    native.reset_with(vello_gpu::ResetOptions {
+        size: Some(size),
+        ..default()
+    });
+    scene_buffer.replay(
+        native,
+        renderer.resources.get(),
+        &mut bindings,
+        device.wgpu_device(),
+        &queue,
+        &mut frame_profile,
+    );
     renderer
-        .render_to_texture(
-            device.wgpu_device(),
-            &queue,
-            &scene_buffer,
-            &canvas.texture_view,
-            &RenderParams {
-                base_color: vello::peniko::Color::TRANSPARENT,
-                width: canvas.size.x,
-                height: canvas.size.y,
-                antialiasing_method: render_settings.antialiasing,
+        .renderer
+        .render(
+            native,
+            renderer.resources.get(),
+            ctx.command_encoder(),
+            vello_gpu::RenderTarget {
+                view: &canvas.texture_view,
+                depth_view: None,
             },
+            &bindings.textures,
+            Default::default(),
         )
-        .unwrap();
-}
-
-/// Reinitialize for renderer settings changes.
-pub fn render_settings_change_detection(
-    mut commands: Commands,
-    render_settings: Res<VelloRenderSettings>,
-) {
-    if render_settings.is_changed() && !render_settings.is_added() {
-        // Replace renderer
-        tracing::info!("Render settings changed, re-initializing vello...");
-        commands.remove_resource::<VelloRenderer>();
-        commands.init_resource::<VelloRenderer>();
-    }
+        .expect("render Vello GPU scene");
 }

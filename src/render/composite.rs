@@ -73,9 +73,16 @@ pub(super) fn prepare_canvases(
                 source_space: (space != Some(CompositingSpace::Srgb))
                     .then_some(CompositingSpace::Srgb),
             });
-            if space == Some(CompositingSpace::Oklab) {
+            {
                 let fragment = descriptor.fragment.as_mut().unwrap();
                 fragment.shader = OKLAB_SHADER;
+                match space {
+                    Some(CompositingSpace::Oklab) => {
+                        fragment.shader_defs.push("CANVAS_OKLAB".into())
+                    }
+                    Some(CompositingSpace::Srgb) => fragment.shader_defs.push("CANVAS_SRGB".into()),
+                    _ => {}
+                }
                 fragment.entry_point = Some("fragment".into());
             }
             cache.queue_render_pipeline(descriptor)
@@ -94,7 +101,7 @@ pub(super) fn prepare_canvases(
             sample_count: 1,
             dimension: TextureDimension::D2,
             format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
         });
         let texture_view = texture.create_view(&TextureViewDescriptor::default());

@@ -9,7 +9,7 @@ pub(crate) mod render;
 
 pub use font::VelloFont;
 
-type ShapedText = std::sync::Arc<parley::Layout<vello::peniko::Brush>>;
+type ShapedText = std::sync::Arc<parley::Layout<vello_gpu::peniko::Brush>>;
 
 #[derive(Component, Default)]
 struct WorldTextLayout(Option<ShapedText>);
@@ -96,7 +96,7 @@ pub struct VelloTextStyle {
     /// The font asset that supplies the family used to shape the text.
     pub font: Handle<VelloFont>,
     /// The brush used to fill the glyphs.
-    pub brush: vello::peniko::Brush,
+    pub brush: vello_gpu::peniko::Brush,
     /// The font size in text layout units.
     pub font_size: f32,
     /// Line height multiplier.
@@ -117,7 +117,7 @@ impl Default for VelloTextStyle {
     fn default() -> Self {
         Self {
             font: Default::default(),
-            brush: vello::peniko::Brush::Solid(vello::peniko::Color::WHITE),
+            brush: vello_gpu::peniko::Brush::Solid(vello_gpu::peniko::Color::WHITE),
             font_size: 24.0,
             line_height: 1.0,
             word_spacing: 0.0,

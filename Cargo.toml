@@ -57,11 +57,12 @@ repository.workspace = true
 [dependencies]
 bevy = { workspace = true }
 # Ensure this version stays up to date with the README
-vello = "0.12.0"
-vello_encoding = "0.12.0"
+vello_gpu = { version = "0.5.0", default-features = false, features = ["wgpu", "std", "all_shader_features"] }
+wgpu = { version = "30", default-features = false }
+glifo = { version = "0.6", optional = true }
 thiserror = "2.0.18"
-vello_svg = { version = "0.12.0", optional = true }
-velato = { version = "0.13.0", optional = true }
+vello_svg = { version = "0.12.0", optional = true, default-features = false }
+velato = { version = "0.13.0", optional = true, default-features = false }
 tracing = "0.1.44"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -81,5 +82,5 @@ default = []
 picking = ["bevy/bevy_picking"]
 svg = ["vello_svg"]
 lottie = ["velato"]
-text = ["parley"]
+text = ["parley", "glifo", "vello_gpu/text"]
 default_font = ["bevy/default_font", "text"]
