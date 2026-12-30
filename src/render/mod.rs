@@ -2,6 +2,9 @@
 
 use std::sync::{Arc, Mutex};
 
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+use send_wrapper::SendWrapper;
+
 use bevy::{
     asset::uuid_handle,
     camera::visibility::RenderLayers,
@@ -94,9 +97,19 @@ impl Material2d for VelloCanvasMaterial {
     }
 }
 
+/// Shared renderer storage. Native and non-atomic wasm keep the mutex handle directly.
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+type VelloRendererHandle = Arc<Mutex<vello::Renderer>>;
+
+/// On wasm32 with atomics, wgpu handles are `!Send`. SendWrapper restores the
+/// Bevy Resource bounds and panics if the renderer is accessed or dropped off
+/// the creating thread.
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+type VelloRendererHandle = SendWrapper<Arc<Mutex<vello::Renderer>>>;
+
 /// Render-world resource that shares a Vello renderer behind a mutex.
 #[derive(Resource, Deref, DerefMut)]
-pub struct VelloRenderer(Arc<Mutex<vello::Renderer>>);
+pub struct VelloRenderer(VelloRendererHandle);
 
 impl VelloRenderer {
     /// Initialize a renderer on `device` using the CPU setting from `settings`.
@@ -118,7 +131,11 @@ impl VelloRenderer {
         )
         .map(Mutex::new)
         .map(Arc::new)
-        .map(VelloRenderer)
+        .map(|handle| {
+            #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+            let handle = SendWrapper::new(handle);
+            VelloRenderer(handle)
+        })
     }
 }
 
