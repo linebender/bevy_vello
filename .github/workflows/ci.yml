@@ -56,6 +56,11 @@ jobs:
       - name: Build | Check (wasm)
         run: cargo check --workspace --target wasm32-unknown-unknown
 
+      - name: Build | Check (wasm + atomics)
+        env:
+          RUSTFLAGS: -C target-feature=+atomics,+bulk-memory,+mutable-globals
+        run: cargo check --workspace --target wasm32-unknown-unknown
+
   test:
     needs: [check]
     runs-on: ubuntu-latest
