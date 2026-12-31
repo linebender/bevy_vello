@@ -12,6 +12,19 @@ The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
 
 ## [Unreleased]
 
+## [0.16.0](https://github.com/linebender/bevy_vello/compare/v0.15.0...v0.16.0) - 2026-12-31
+
+### Changed
+
+- [**breaking**] rename Vello render diagnostics to metrics ([#269](https://github.com/linebender/bevy_vello/pull/269))
+- reuse shaped text across frames and views ([#267](https://github.com/linebender/bevy_vello/pull/267))
+- queue extracted scenes by entity ([#266](https://github.com/linebender/bevy_vello/pull/266))
+- write dedicated camera targets in Vello’s image format ([#260](https://github.com/linebender/bevy_vello/pull/260))
+
+### Fixed
+
+- *(render)* keep the renderer thread-bound on wasm with atomics ([#272](https://github.com/linebender/bevy_vello/pull/272))
+
 ### Added
 
 - `VelloImages::create_render_target` creates a Bevy render target and a matching Vello image brush. Cameras using `CameraOutputMode::Skip` with this target save one render pass and one RGBA8 scratch texture.
