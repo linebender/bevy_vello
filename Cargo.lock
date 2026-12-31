@@ -2058,6 +2058,7 @@ version = "0.15.0"
 dependencies = [
  "bevy",
  "parley",
+ "send_wrapper",
  "thiserror 2.0.18",
  "tracing",
  "velato",

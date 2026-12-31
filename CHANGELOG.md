@@ -16,6 +16,10 @@ The latest Bevy Vello release is [0.15.0](#0150---2026-12-07).
 
 - `VelloImages::create_render_target` creates a Bevy render target and a matching Vello image brush. Cameras using `CameraOutputMode::Skip` with this target save one render pass and one RGBA8 scratch texture.
 
+### Fixed
+
+- `VelloRenderer` can be stored as a Bevy resource on `wasm32` with atomics. GPU access and destruction stay on the creating thread.
+
 ## [0.15.0] - 2026-12-07
 
 This release supports Bevy 0.20 and Vello 0.12 and has an [MSRV][] of 1.97.1.
