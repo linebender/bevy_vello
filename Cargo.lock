@@ -2054,7 +2054,7 @@ dependencies = [
 
 [[package]]
 name = "bevy_vello"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "parley",
@@ -2327,7 +2327,7 @@ dependencies = [
 
 [[package]]
 name = "camera_image"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "cube3d"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -2837,7 +2837,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "drag_n_drop"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_async_task",
@@ -3637,7 +3637,7 @@ dependencies = [
 
 [[package]]
 name = "headless"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -4022,7 +4022,7 @@ dependencies = [
 
 [[package]]
 name = "layered_cube"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -4245,7 +4245,7 @@ dependencies = [
 
 [[package]]
 name = "lottie"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -4253,7 +4253,7 @@ dependencies = [
 
 [[package]]
 name = "lottie_player"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_egui",
@@ -4263,7 +4263,7 @@ dependencies = [
 
 [[package]]
 name = "lottie_screenspace"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -4271,7 +4271,7 @@ dependencies = [
 
 [[package]]
 name = "lottie_ui"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -4312,7 +4312,7 @@ dependencies = [
 
 [[package]]
 name = "metrics"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5088,7 +5088,7 @@ dependencies = [
 
 [[package]]
 name = "picking"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5455,7 +5455,7 @@ checksum = "7a2d987857b319362043e95f5353c0535c1f58eec5336fdfcf626430af7def58"
 
 [[package]]
 name = "render_layers"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5623,7 +5623,7 @@ dependencies = [
 
 [[package]]
 name = "scaling"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5631,7 +5631,7 @@ dependencies = [
 
 [[package]]
 name = "scene"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5639,7 +5639,7 @@ dependencies = [
 
 [[package]]
 name = "scene_screenspace"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5647,7 +5647,7 @@ dependencies = [
 
 [[package]]
 name = "scene_ui"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -5988,7 +5988,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "svg"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -6002,7 +6002,7 @@ checksum = "0193cc4331cfd2f3d2011ef287590868599a2f33c3e69bc22c1a3d3acf9e02fb"
 
 [[package]]
 name = "svg_screenspace"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -6010,7 +6010,7 @@ dependencies = [
 
 [[package]]
 name = "svg_ui"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -6122,7 +6122,7 @@ dependencies = [
 
 [[package]]
 name = "text"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -6130,7 +6130,7 @@ dependencies = [
 
 [[package]]
 name = "text_ui_clipping"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
@@ -6714,7 +6714,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "view_culling"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "bevy",
  "bevy_vello",
