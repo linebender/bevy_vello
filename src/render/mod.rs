@@ -1,6 +1,9 @@
 //! Components and logic for rendering.
 
-use std::sync::{Arc, Mutex};
+use std::{
+    ops::{Deref, DerefMut},
+    sync::{Arc, Mutex},
+};
 
 #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 use send_wrapper::SendWrapper;
@@ -111,7 +114,7 @@ type VelloRendererHandle = SendWrapper<Arc<Mutex<vello::Renderer>>>;
 #[derive(Resource)]
 pub struct VelloRenderer(VelloRendererHandle);
 
-impl std::ops::Deref for VelloRenderer {
+impl Deref for VelloRenderer {
     type Target = Arc<Mutex<vello::Renderer>>;
 
     fn deref(&self) -> &Self::Target {
@@ -119,7 +122,7 @@ impl std::ops::Deref for VelloRenderer {
     }
 }
 
-impl std::ops::DerefMut for VelloRenderer {
+impl DerefMut for VelloRenderer {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }
