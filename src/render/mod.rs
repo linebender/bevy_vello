@@ -108,8 +108,22 @@ type VelloRendererHandle = Arc<Mutex<vello::Renderer>>;
 type VelloRendererHandle = SendWrapper<Arc<Mutex<vello::Renderer>>>;
 
 /// Render-world resource that shares a Vello renderer behind a mutex.
-#[derive(Resource, Deref, DerefMut)]
+#[derive(Resource)]
 pub struct VelloRenderer(VelloRendererHandle);
+
+impl std::ops::Deref for VelloRenderer {
+    type Target = Arc<Mutex<vello::Renderer>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for VelloRenderer {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
 
 impl VelloRenderer {
     /// Initialize a renderer on `device` using the CPU setting from `settings`.
